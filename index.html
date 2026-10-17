@@ -1,0 +1,1049 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Optical TX Lab">
+<title>Optical TX Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+/* Layout: a dark optical bench. Sticky control bar, a 3D fiber hero, then one chapter per topic: live demo beside plain-language cards, then an easy solved problem. */
+:root{
+  --bg:#050A11;--bg2:#0A1420;--surface:#0D1A29;--surface2:#142A40;--line:#22395A;
+  --fg:#E8F0F7;--muted:#97ACBF;--beam:#41D8F7;--hot:#FF8A4C;--violet:#B79CFF;--green:#62E8AE;--warn:#FFD166;
+  --hero-bg:#04080E;--hero-fg:#EAF3FA;--hero-muted:#9DB4C8;
+  --f-disp:"Bricolage Grotesque","IBM Plex Sans","Segoe UI",sans-serif;
+  --f-body:"IBM Plex Sans","IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --f-ar:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#EEF4F8;--bg2:#E2EBF2;--surface:#FFFFFF;--surface2:#EAF2F8;--line:#C4D5E3;--fg:#0E1B28;--muted:#4F6579;--beam:#0A7D99;--hot:#C24E16;--violet:#6144D6;--green:#12845A;--warn:#8F6200;color-scheme:light}}
+:root[data-theme="light"]{--bg:#EEF4F8;--bg2:#E2EBF2;--surface:#FFFFFF;--surface2:#EAF2F8;--line:#C4D5E3;--fg:#0E1B28;--muted:#4F6579;--beam:#0A7D99;--hot:#C24E16;--violet:#6144D6;--green:#12845A;--warn:#8F6200;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:calc(76px + env(safe-area-inset-top,0px))}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.6 var(--f-body);padding-inline:0;overflow-x:hidden}
+.wrap{max-width:1180px;margin-inline:auto;padding-inline:16px}
+.en{font-family:var(--f-body)} .ar{font-family:var(--f-ar);direction:rtl;text-align:right}
+body[data-lang="en"] .ar:not(.keep){display:none!important}
+body[data-lang="ar"] .en:not(.keep){display:none!important}
+.bi{display:flex;flex-direction:column;gap:2px}
+.bi .ar{color:var(--hot)}
+.lbl{font:600 12px/1.3 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.lbl .ar{letter-spacing:0;text-transform:none;font-size:13px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--beam);outline-offset:2px}
+/* control bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:10px;padding-block:8px;flex-wrap:wrap}
+.brand{font:800 17px/1 var(--f-disp);letter-spacing:-.01em;display:flex;align-items:center;gap:8px;margin-inline-end:auto}
+.brand i{width:12px;height:12px;border-radius:50%;background:var(--beam);box-shadow:0 0 12px var(--beam)}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{background:none;border:0;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--beam);color:var(--bg)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;width:100%}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--fg);text-decoration:none;white-space:nowrap}
+.chip[aria-pressed="true"]{border-color:var(--beam);color:var(--beam)}
+.theme{border:1px solid var(--line);background:var(--surface);border-radius:999px;width:34px;height:30px;font-size:14px}
+/* hero */
+.hero{position:relative;background:var(--hero-bg);color:var(--hero-fg);overflow:hidden;border-bottom:1px solid var(--line)}
+#hero3d{position:absolute;inset:0}
+#hero3d canvas{display:block;width:100%;height:100%}
+.hero .wrap{position:relative;padding-block:56px 48px;display:grid;gap:18px;pointer-events:none}
+.hero h1{font:800 clamp(2.4rem,7vw,5rem)/.98 var(--f-disp);letter-spacing:-.03em;margin:0;max-width:11ch;text-wrap:balance}
+.hero h1 .ar{font-family:var(--f-ar);letter-spacing:0;font-size:.62em;line-height:1.3;display:block;color:var(--hot);margin-top:10px;max-width:none;font-weight:700}
+.hero p{max-width:46ch;margin:0;color:var(--hero-muted);font-size:1.05rem}
+.hero p.ar{color:var(--hero-muted)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.stat{border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 14px;background:rgba(5,12,20,.55);backdrop-filter:blur(4px)}
+.stat b{font:800 1.5rem/1 var(--f-disp);color:var(--beam);display:block;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--hero-muted)}
+.team{display:flex;gap:8px;flex-wrap:wrap}
+.team span{font-size:13px;font-weight:600;padding:4px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2)}
+/* path */
+.path{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-block:24px 10px;align-items:stretch}
+.node{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;transition:transform .25s,border-color .25s;min-width:0}
+.node:hover,.node[aria-pressed="true"]{transform:translateY(-4px) rotateX(8deg);border-color:var(--beam)}
+.node b{font:700 15px/1.2 var(--f-disp)} .node .ar{font-size:14px;text-align:center;font-weight:600}
+.node em{font:500 12px var(--f-mono);color:var(--muted);font-style:normal}
+.node:not(:last-child)::after{content:"";position:absolute;top:50%;inset-inline-end:-14px;width:12px;height:12px;border-radius:50%;background:var(--beam);box-shadow:0 0 10px var(--beam);animation:flow 1.8s linear infinite;z-index:2}
+@keyframes flow{0%{transform:translateX(-14px);opacity:0}30%,70%{opacity:1}100%{transform:translateX(14px);opacity:0}}
+.node{margin-inline:6px;perspective:600px}
+.pathinfo{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-height:76px}
+/* chapters */
+.chap{padding-block:56px 12px;border-top:1px solid var(--line)}
+.chap-head{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:20px}
+.num{font:800 3rem/1 var(--f-disp);color:var(--line);min-width:2ch;font-variant-numeric:tabular-nums}
+.chap h2{font:800 clamp(1.5rem,3.6vw,2.4rem)/1.1 var(--f-disp);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.chap h2 .ar{font-family:var(--f-ar);letter-spacing:0;font-size:.8em;margin-top:4px;font-weight:700}
+.who{margin-inline-start:auto;font:600 12px var(--f-body);padding:4px 12px;border-radius:999px;border:1px solid currentColor}
+.who[data-w="amin"]{color:var(--beam)} .who[data-w="kut"]{color:var(--violet)} .who[data-w="abd"]{color:var(--green)} .who[data-w="extra"]{color:var(--hot)}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.path{grid-template-columns:1fr;gap:18px}.node:not(:last-child)::after{top:auto;bottom:-16px;inset-inline-end:50%;animation:flowv 1.8s linear infinite}@keyframes flowv{0%{transform:translateY(-10px);opacity:0}30%,70%{opacity:1}100%{transform:translateY(10px);opacity:0}}}
+.demo{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;display:grid;gap:12px;min-width:0}
+.cv{width:100%;display:block;border-radius:12px;background:var(--bg2);touch-action:pan-y}
+.ctls{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.ctl{display:grid;gap:4px}
+.ctl .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl .row b{font:500 14px var(--f-mono);color:var(--beam);font-variant-numeric:tabular-nums;direction:ltr}
+.ctl .row .bi{font-size:13px}
+input[type=range]{width:100%;accent-color:var(--beam);height:28px}
+.tog{display:flex;gap:6px;flex-wrap:wrap}
+.tog button{border:1px solid var(--line);background:var(--surface2);border-radius:10px;padding:8px 14px;font-weight:600;font-size:14px}
+.tog button[aria-pressed="true"]{border-color:var(--beam);background:var(--beam);color:var(--bg)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.tile{background:var(--surface2);border-radius:12px;padding:8px 10px;display:grid;gap:2px;min-width:0}
+.tile .lbl{font-size:11px}
+.tile b{font:600 1.15rem/1.2 var(--f-mono);font-variant-numeric:tabular-nums;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.tile.hot b{color:var(--hot)} .tile.good b{color:var(--green)} .tile.bad b{color:var(--warn)}
+.side{display:grid;gap:12px;min-width:0}
+.cards{display:grid;gap:10px;perspective:900px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:6px;transform-style:preserve-3d;transition:transform .15s ease-out,border-color .2s;will-change:transform;min-width:0}
+.card:hover{border-color:var(--beam)}
+.card h4{margin:0;font:700 15px/1.3 var(--f-disp);color:var(--beam)}
+.card p{margin:0;font-size:15px;line-height:1.55}
+.card p.ar{color:var(--fg);font-size:16px}
+.card h5{margin:0;font:700 17px var(--f-ar);color:var(--hot);direction:rtl;text-align:right}
+.rise{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{transform:translateY(22px);opacity:.01}to{transform:none;opacity:1}}
+.key{background:linear-gradient(120deg,var(--surface2),var(--surface));border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:2px}
+.key b{font:700 1.1rem var(--f-mono);color:var(--warn)}
+.key .ar{font-weight:600}
+.prob{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:14px}
+.prob-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.prob h3{margin:0;font:700 1.15rem var(--f-disp)} .prob h3 .ar{font-family:var(--f-ar);font-size:1rem}
+.btn{border:1px solid var(--beam);background:none;color:var(--beam);border-radius:10px;padding:7px 14px;font-weight:600;font-size:14px}
+.btn:hover{background:var(--beam);color:var(--bg)}
+.given{background:var(--surface2);border-radius:12px;padding:10px 14px;display:grid;gap:2px}
+.laws{display:flex;gap:8px;flex-wrap:wrap}
+.law{font:500 1.05rem var(--f-mono);background:var(--bg2);border:1px solid var(--hot);color:var(--fg);border-radius:10px;padding:8px 14px;direction:ltr}
+.symt{width:100%;border-collapse:collapse;font-size:14px}
+.symt th{font:600 11px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:start;padding:4px 8px}
+.symt td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+.symt td:first-child{font:500 1rem var(--f-mono);color:var(--hot);white-space:nowrap}
+.symt td.ar{text-align:right}
+.tw{overflow-x:auto}
+.steps{display:grid;gap:8px;counter-reset:s}
+.step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;background:var(--surface2);border-radius:12px;padding:10px 12px;counter-increment:s;transition:opacity .35s,transform .35s}
+.step.hid{opacity:0;transform:translateX(-14px);display:none}
+.step::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--violet);color:var(--bg);font:700 13px/26px var(--f-body);text-align:center}
+.step code{font:500 1.05rem var(--f-mono);direction:ltr;display:block;overflow-wrap:anywhere}
+.step .bi{font-size:14px;color:var(--muted)}
+.ans{background:var(--hot);color:#1a0b02;border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.ans b{font:800 1.5rem/1.2 var(--f-mono);direction:ltr;display:block}
+.ans .ar{color:#1a0b02;font-weight:600}
+sub,sup{line-height:0;font-size:.7em}
+.chap h2 .en,.chap h2 .ar,.sect h2 .en,#path h2 .en,#path h2 .ar,.stat span{display:block}
+.hero p,.hero h1{text-shadow:0 2px 14px rgba(0,0,0,.65)}
+@media (max-width:560px){.brand{font-size:0;gap:0}.brand i{width:14px;height:14px}.bar .wrap{gap:8px}.who{margin-inline-start:0}.num{font-size:2.2rem}}
+/* footer sections */
+.sect{padding-block:56px;border-top:1px solid var(--line)}
+.sect h2{font:800 clamp(1.5rem,3.6vw,2.2rem)/1.1 var(--f-disp);margin:0 0 16px;letter-spacing:-.02em}
+.sect h2 .ar{font-family:var(--f-ar);font-size:.8em;display:block}
+.mx{width:100%;min-width:560px;border-collapse:collapse}
+.mx th{background:var(--surface2);padding:10px;font:600 13px var(--f-body);text-align:start}
+.mx td{padding:10px;border-top:1px solid var(--line);font-size:14px}
+.mx tr.last td{color:var(--hot);font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.foot{padding-block:36px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}
+.fallback{position:absolute;inset:0;background:radial-gradient(60% 80% at 70% 40%,rgba(65,216,247,.28),transparent 70%),radial-gradient(40% 60% at 20% 80%,rgba(255,138,76,.2),transparent 70%)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.chap{border-top:0;padding-block:28px 12px}
+.sect{border-top:0;padding-block:28px}
+.pager{position:fixed;inset-inline:0;bottom:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.pager .in{max-width:1180px;margin-inline:auto;display:flex;align-items:center;gap:12px}
+.pbtn{flex:none;width:52px;height:52px;border-radius:50%;border:1px solid var(--beam);background:var(--surface);color:var(--beam);font-size:26px;line-height:1;display:grid;place-items:center;transition:transform .15s,background .15s}
+.pbtn:hover:not(:disabled){background:var(--beam);color:var(--bg);transform:scale(1.06)}
+.pbtn:disabled{opacity:.3;cursor:default;border-color:var(--line);color:var(--muted)}
+.pmid{flex:1;min-width:0;display:grid;gap:6px;text-align:center;background:none;border:0;padding:0}
+.pmid .t{font:700 14px/1.25 var(--f-disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmid .t .ar{font-family:var(--f-ar);color:var(--hot);text-align:center;font-weight:600}
+.pmid .t span{display:inline}
+.pmid .t .en+.ar::before{content:" · ";color:var(--muted)}
+.bar2{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar2 i{display:block;height:100%;width:0;background:var(--beam);transition:width .35s}
+.pcount{font:500 12px var(--f-mono);color:var(--muted)}
+.menu{position:fixed;inset-inline:0;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:29;padding-inline:16px;pointer-events:none}
+.menu .in{max-width:520px;margin-inline:auto;max-height:60vh;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px;display:none;pointer-events:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.menu.open .in{display:grid;gap:2px}
+.menu button{display:flex;gap:10px;align-items:center;text-align:start;background:none;border:0;border-radius:10px;padding:9px 10px;font-size:14px}
+.menu button:hover,.menu button[aria-current="true"]{background:var(--surface2)}
+.menu button b{font:600 12px var(--f-mono);color:var(--muted);min-width:2ch}
+.menu button .bi{flex:1}
+.page-in{animation:pin .35s ease both}
+@keyframes pin{from{opacity:.01;transform:translateX(var(--dx,24px))}to{opacity:1;transform:none}}
+.hero .wrap{padding-block:40px 36px}
+body{margin:0}</style>
+
+<div class="bar"><div class="wrap">
+  <div class="brand"><i></i>Optical TX Lab</div>
+  <div class="seg" id="lang" role="group" aria-label="Language"><button data-l="both" aria-pressed="true">AR + EN</button><button data-l="ar" aria-pressed="false">عربي</button><button data-l="en" aria-pressed="false">EN</button></div>
+  <button class="theme" id="theme" aria-label="Theme">◐</button>
+</div></div>
+
+<header class="hero">
+  <div id="hero3d"><div class="fallback"></div></div>
+  <div class="wrap">
+    <h1><span class="en">The Optical Transmitter</span><span class="ar">المرسل الضوئي</span></h1>
+    <p class="en">How a tiny laser turns current into light and sends it down a fiber. Play with every idea, then solve an easy problem.</p>
+    <p class="ar">كيف يحوّل ليزر صغير التيار إلى ضوء ويرسله في الليف. جرّب كل فكرة بيدك ثم حلّ مسألة سهلة.</p>
+    <div class="stats">
+      <div class="stat"><b>200 THz</b><span class="en">light carrier</span><span class="ar">تردد الضوء</span></div>
+      <div class="stat"><b>0.2 dB/km</b><span class="en">loss at 1550 nm</span><span class="ar">الفقد عند 1550</span></div>
+      <div class="stat"><b>38,700×</b><span class="en">wider than radio</span><span class="ar">أوسع من الراديو</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <section class="chap" id="path" data-who="amin extra kut abd">
+    <div class="chap-head"><div><h2><span class="en">Signal path of the TX</span><span class="ar">مسار إشارة المرسل</span></h2></div></div>
+    <div class="path" id="pathnodes"></div>
+    <div class="pathinfo" id="pathinfo"></div>
+  </section>
+  <div id="chapters"></div>
+  <section class="sect" id="matrix" data-who="extra">
+    <h2><span class="en">Which source for which job?</span><span class="ar">أي مصدر لأي مهمة؟</span></h2>
+    <div class="tw"><table class="mx" id="mxt"></table></div>
+  </section>
+  <section class="sect" id="rules" data-who="extra">
+    <h2><span class="en">Three golden rules</span><span class="ar">ثلاث قواعد ذهبية</span></h2>
+    <div class="two" id="rulesbox"></div>
+  </section>
+  <section class="sect" id="sum" data-who="extra">
+    <h2><span class="en">Summary</span><span class="ar">الخلاصة</span></h2>
+    <div class="cards" id="sumbox"></div>
+  </section>
+</main>
+<footer class="foot" id="foot"><div class="wrap"><span class="en">Sources: Keiser, Optical Fiber Communications (2021). Senior, Optical Fiber Communications, 3rd ed.</span><span class="ar">المصادر: كايزر (2021) وسينيور الطبعة الثالثة.</span></div></footer>
+
+<nav class="pager" aria-label="Pages"><div class="in">
+  <button class="pbtn" id="prev" type="button" aria-label="Previous page">‹</button>
+  <button class="pmid" id="pmid" type="button" aria-label="All pages"><span class="t" id="ptitle"></span><span class="bar2"><i id="pfill"></i></span><span class="pcount" id="pcount"></span></button>
+  <button class="pbtn" id="next" type="button" aria-label="Next page">›</button>
+</div></nav>
+<div class="menu" id="menu"><div class="in" id="menuin"></div></div>
+
+<script>
+const TOPICS=[{"who": "amin", "tEn": "Carrier Physics", "tAr": "فيزياء الموجة الحاملة", "points": [["Light is a 200 THz carrier", "الضوء حامل بتردد 200 تيراهرتز"], ["3 windows: 850, 1310, 1550 nm", "ثلاث نوافذ: 850 و1310 و1550 نانومتر"], ["1550 nm has the lowest loss", "1550 نانومتر أقل فقد"], ["E (eV) = 1.2406 / λ (μm)", "الطاقة = 1.2406 ÷ الطول الموجي"]], "keyEn": "High frequency = big bandwidth", "keyAr": "تردد عالٍ = عرض نطاق كبير", "say": "الضوء موجة تتذبذب 200 تيراهرتز تقريباً، وهذا التردد العالي يعطينا نطاقاً هائلاً لنقل البيانات. الزجاج لا يكون شفافاً بنفس الدرجة لكل الألوان، فتوجد ثلاث نوافذ: 850 للشبكات الرخيصة، 1310 لأن التشتت فيها صفر، و1550 لأن الفقد فيها أقل (0.2 dB/km). لكي تصدر مادة ضوءاً بطول موجي معيّن، يجب أن تكون فجوة الطاقة فيها تساوي طاقة الفوتون: E = 1.2406 ÷ λ.", "simple": {"tEn": "Simply · Carrier Light", "tAr": "ببساطة: الضوء الحامل", "blocks": [["Carrier", "Light is a truck and the data is its load. It vibrates about 200 THz, so it can carry a huge amount of data.", "الضوء حامل للبيانات", "تخيّل الضوء شاحنة والبيانات حمولتها. الضوء يهتز نحو 200 تيراهرتز، فيحمل بيانات كثيرة جداً."], ["3 windows", "Glass passes some colours better than others. We use 850 (cheap), 1310 (zero dispersion) and 1550 (long distance).", "ثلاث نوافذ للضوء", "الزجاج يمرّر بعض الألوان أفضل من غيرها. نستعمل 850 للشبكات الرخيصة، و1310 لأن التشتت فيها صفر، و1550 للمسافات البعيدة."], ["1550 nm", "Light loses the least here, only 0.2 dB per km, so it travels far before it fades.", "لماذا 1550 الأفضل؟", "لأن الضوء يفقد فيها أقل شيء، 0.2 ديسبل لكل كيلومتر فقط. فيقطع مسافة طويلة قبل أن يضعف."], ["Photon energy", "Each colour has an energy. A longer wavelength means less energy: E = 1.2406 / wavelength in μm.", "طاقة الفوتون", "لكل لون طاقة. الطول الموجي الأكبر طاقته أقل. نحسبها: الطاقة = 1.2406 ÷ الطول الموجي بالمايكرومتر."]]}, "ex": {"givenEn": "A 1550 nm laser. Find the photon energy.", "givenAr": "ليزر طوله الموجي 1550 نانومتر. أوجد طاقة الفوتون.", "laws": ["E (eV) = 1.2406 / λ (μm)"], "syms": [["E", "Photon energy", "طاقة الفوتون", "eV"], ["λ", "Wavelength", "الطول الموجي", "μm"]], "ideaEn": "Longer wavelength = lower energy", "ideaAr": "طول موجي أكبر = طاقة أقل", "steps": [["λ = 1550 nm = 1.55 μm", "نقسم على 1000 لنحوّل إلى مايكرومتر"], ["E = 1.2406 / 1.55", "نعوّض في القانون"], ["E = 0.8004 eV", "نقسم فنحصل على الناتج"]], "ansEn": "E ≈ 0.80 eV", "ansAr": "طاقة الفوتون 0.80 إلكترون فولت.", "tEn": "Example · Photon Energy", "tAr": "مثال: طاقة الفوتون", "say": "أسهل مسألة: ليزر 1550 نانومتر. نحوّله إلى 1.55 مايكرومتر، ثم نقسم 1.2406 على 1.55 فنحصل 0.8004 إلكترون فولت."}}, {"who": "amin", "tEn": "RF vs Optical", "tAr": "الراديو مقابل الضوء", "points": [["Radio carrier: only 1–10 GHz", "حامل الراديو من 1 إلى 10 جيجاهرتز"], ["Light: 1% = 1,935 GHz", "الضوء: واحد بالمئة = 1,935 جيجاهرتز"], ["Repeaters: 1 km vs 80+ km", "المكرّرات: كل 1 كم مقابل 80 كم"], ["Glass: no EMI, no lightning", "الزجاج: لا تداخل ولا صواعق"]], "keyEn": "Light is 38,700× wider", "keyAr": "الضوء أوسع بـ 38,700 مرة", "say": "نقارن حامل الراديو (5 GHz مثلاً) بحامل الضوء (193.5 THz). إذا استعملنا 1% من التردد كعرض نطاق، فالراديو يعطي 50 MHz فقط، بينما الضوء يعطي 1,935 GHz، أي أكبر بـ 38,700 مرة. وأيضاً الكابل المحوري يحتاج مكرّراً كل كيلومتر، أما الليف فيصل 80 كم وأكثر، والزجاج لا يوصل كهرباء فلا يتأثر بالتداخل الكهرومغناطيسي ولا بالصواعق.", "simple": {"tEn": "Simply · RF vs Light", "tAr": "ببساطة: راديو وضوء", "blocks": [["Bandwidth", "Like a street: the wider it is, the more cars pass. Wider bandwidth means more data. We take 1% of the carrier.", "النطاق مثل عرض الشارع", "كلما اتسع الشارع مرّت سيارات أكثر. وكذلك كلما اتسع النطاق مرّت بيانات أكثر. نأخذ واحداً بالمئة من تردد الحامل."], ["Radio", "A radio carrier is only a few GHz, so its bandwidth is about 50 MHz.", "الراديو شارع ضيّق", "حامل الراديو بضعة جيجاهرتز فقط، فنطاقه نحو 50 ميغاهرتز."], ["Light", "A light carrier is hundreds of THz, so its bandwidth is 1,935 GHz: 38,700 times wider.", "الضوء أوتوستراد", "حامل الضوء مئات التيراهرتز، فنطاقه 1,935 جيجاهرتز. أي أوسع بـ 38,700 مرة."], ["Repeaters", "Coax needs a repeater every 1 km, fiber reaches 80 km or more. Glass does not conduct, so lightning cannot hurt it.", "المكرّرات والصواعق", "الكابل المحوري يحتاج مكرّراً كل كيلومتر، والليف يصل 80 كيلومتراً أو أكثر. والزجاج لا يوصل الكهرباء فلا تؤثر عليه الصواعق."]]}, "ex": {"givenEn": "Use 1% of the carrier. Compare 5 GHz radio with 193.5 THz light.", "givenAr": "نأخذ واحداً بالمئة من الحامل. قارن راديو 5 جيجاهرتز مع ضوء 193.5 تيراهرتز.", "laws": ["B ≈ 0.01 × f_{c}"], "syms": [["B", "Usable bandwidth", "عرض النطاق المتاح", "Hz"], ["f_{c}", "Carrier frequency", "التردد الحامل", "Hz"]], "ideaEn": "Higher carrier = more bandwidth", "ideaAr": "حامل أعلى = نطاق أوسع", "steps": [["B_{RF} = 0.01 × 5 GHz = 50 MHz", "واحد بالمئة من تردد الراديو"], ["B_{opt} = 0.01 × 193.5 THz = 1,935 GHz", "واحد بالمئة من تردد الضوء"], ["1,935 GHz / 50 MHz = 38,700", "نقسم الكبير على الصغير"]], "ansEn": "Light is 38,700× wider", "ansAr": "نطاق الضوء أكبر 38,700 مرة.", "tEn": "Example · Bandwidth Ratio", "tAr": "مثال: نسبة النطاق", "say": "نأخذ واحداً بالمئة من كل حامل. الراديو يعطي 50 ميغاهرتز والضوء 1,935 جيجاهرتز. نقسم فنحصل 38,700."}}, {"who": "kut", "tEn": "Inside the TX Module", "tAr": "داخل وحدة المرسل", "points": [["50-Ω buffer: matches the line", "المخزن 50 أوم: يطابق الخط"], ["Driver: bias + signal current", "القيادة: تيار انحياز مع الإشارة"], ["APC: keeps the power steady", "وحدة APC تثبّت القدرة"], ["TEC: keeps temperature fixed", "وحدة TEC تثبّت الحرارة"]], "keyEn": "P = S (I − I_{th})", "keyAr": "القدرة = الميل × (التيار − العتبة)", "say": "داخل المرسل أربع وحدات. الأولى مخزن 50 أوم يمنع انعكاس الإشارة. الثانية دائرة القيادة: تعطي تيار انحياز قريباً من العتبة ثم تضيف عليه تيار الإشارة. الثالثة APC: ثنائي ضوئي خلفي يقيس السطوع ويصحّحه مع تقادم الليزر. الرابعة TEC: مبرّد يثبّت الحرارة لأن الطول الموجي يتغيّر 0.1 نانومتر لكل درجة. وفي الرسم: تحت تيار العتبة لا يوجد ضوء تقريباً، وفوقها القدرة تزداد خطياً.", "simple": {"tEn": "Simply · TX Module", "tAr": "ببساطة: وحدة المرسل", "blocks": [["50-Ω buffer", "It stops the signal bouncing back, like an echo in an empty room.", "المخزن يطابق الخط", "يمنع انعكاس الإشارة. بدون مطابقة ترتد الإشارة وتتشوّه، مثل الصدى في غرفة فارغة."], ["Driver", "It gives the laser a steady bias near threshold, then adds the signal on top: more current is 1, less is 0.", "دائرة القيادة", "تعطي الليزر تياراً ثابتاً قريباً من العتبة، ثم تضيف فوقه تيار الإشارة: تيار أكبر يعني واحد وأصغر يعني صفر."], ["APC", "A rear photodiode measures the laser brightness and corrects the current, so power stays steady as the laser ages.", "التحكم بالقدرة", "ثنائي ضوئي خلفي يقيس سطوع الليزر ويصحّح التيار، فيبقى السطوع ثابتاً حتى لو تقادم الليزر."], ["TEC", "It holds the temperature fixed, because the colour moves 0.1 nm per degree. Steady heat means a steady colour.", "المبرّد", "يثبّت الحرارة لأن لون الليزر يتغيّر 0.1 نانومتر مع كل درجة. حرارة ثابتة تعني لوناً ثابتاً."]]}, "ex": {"givenEn": "Ith = 18 mA, S = 0.25 mW/mA, drive I = 58 mA. Find P.", "givenAr": "تيار العتبة 18 ملي أمبير، والميل 0.25، وتيار القيادة 58. أوجد القدرة.", "laws": ["P = S (I − I_{th})"], "syms": [["P", "Optical power", "القدرة الضوئية", "mW"], ["S", "Slope efficiency", "كفاءة الميل", "mW/mA"], ["I", "Drive current", "تيار القيادة", "mA"], ["I_{th}", "Threshold current", "تيار العتبة", "mA"]], "ideaEn": "Only current above threshold makes light", "ideaAr": "فقط التيار فوق العتبة يصنع ضوءاً", "steps": [["I − I_{th} = 58 − 18 = 40 mA", "نطرح العتبة من التيار"], ["P = 0.25 × 40", "نضرب في الميل"], ["P = 10 mW", "القدرة الضوئية الخارجة"]], "ansEn": "P = 10 mW", "ansAr": "الليزر يعطي 10 ملي واط.", "tEn": "Example · P–I Curve", "tAr": "مثال: منحنى P–I", "say": "نطرح العتبة 18 من التيار 58 فيبقى 40. نضرب في الميل 0.25 فنحصل 10 ملي واط."}}, {"who": "kut", "tEn": "LED vs Laser Emission", "tAr": "انبعاث LED والليزر", "points": [["LED: random light, wide colour", "مصباح LED ضوء عشوائي وألوان واسعة"], ["Laser: identical, one colour", "الليزر: متطابق ولون واحد"], ["Into fiber: LED < 5%, laser 50–80%", "إلى الليف: LED قليل والليزر أكثر"], ["Speed: LED 200 MHz, laser 10+ GHz", "السرعة: الليزر أسرع بكثير"]], "keyEn": "Δν ≈ (c / λ^{2}) Δλ", "keyAr": "كلما ضاق الطيف كان أفضل", "say": "الفرق الأساسي: في مصباح LED كل إلكترون يعيد الاتحاد لوحده فينتج فوتوناً بشكل عشوائي، فالضوء متفرّق وألوانه واسعة (30 إلى 60 نانومتر). في الليزر الفوتون العابر يستنسخ نفسه، فكل الفوتونات متطابقة: نفس اللون والاتجاه والطور (أقل من 0.1 نانومتر). لذلك الليزر يدخل الليف أفضل (50 إلى 80 بالمئة مقابل أقل من 5 بالمئة)، وأسرع بكثير. وتحويل عرض الطيف إلى تردد يتم بالقانون Δν = c Δλ على λ².", "simple": {"tEn": "Simply · LED vs Laser", "tAr": "ببساطة: LED والليزر", "blocks": [["LED", "Like a crowd where everyone shouts something different: random light, many colours, all directions.", "فوتونات عشوائية", "مثل جمهور يصرخ كلٌ بكلامه: ضوء عشوائي، ألوان كثيرة، وفي كل الاتجاهات."], ["Laser", "Like a choir singing one note: identical photons, one colour, one direction.", "فوتونات متطابقة", "مثل جوقة تغني نغمة واحدة: كل الفوتونات متطابقة، بلون واحد وفي اتجاه واحد."], ["Coupling", "The fiber core is tiny. An LED couples under 5% of its light, a laser couples 50 to 80%.", "الدخول إلى الليف", "قلب الليف صغير جداً. مصباح LED يدخل منه أقل من 5 بالمئة من ضوئه، والليزر من 50 إلى 80 بالمئة."], ["Speed", "An LED runs at about 200 MHz, a laser above 10 GHz. So lasers go far and LEDs stay short.", "السرعة", "مصباح LED نحو 200 ميغاهرتز، والليزر أكثر من 10 جيجاهرتز. لذلك الليزر للبعيد ومصباح LED للقريب."]]}, "ex": {"givenEn": "At 1310 nm an LED has Δλ = 40 nm. Find Δν.", "givenAr": "عند 1310 نانومتر مصباح LED عرض طيفه 40 نانومتر. أوجد اتساع التردد.", "laws": ["Δν ≈ c · Δλ / λ^{2}"], "syms": [["Δν", "Frequency spread", "اتساع التردد", "Hz"], ["Δλ", "Wavelength spread", "اتساع الطول الموجي", "m"], ["λ", "Centre wavelength", "الطول الموجي المركزي", "m"], ["c", "Speed of light", "سرعة الضوء", "m/s"]], "ideaEn": "Narrower Δλ = purer light", "ideaAr": "كلما ضاق الطيف صار الضوء أنقى", "steps": [["λ^{2} = (1310×10^{-9})^{2} = 1.716×10^{-12}", "نربّع الطول الموجي بالمتر"], ["Δν = (3×10^{8})(40×10^{-9}) / 1.716×10^{-12}", "نعوّض سرعة الضوء وعرض مصباح LED"], ["Δν ≈ 6.99 THz", "الناتج بالتيراهرتز"]], "ansEn": "Δν ≈ 6.99 THz", "ansAr": "مصباح LED طيفه واسع جداً. أما ليزر DFB فعرضه 17.5 جيجاهرتز فقط.", "tEn": "Example · Linewidth", "tAr": "مثال: عرض الطيف", "say": "نحسب مربع الطول الموجي ثم نعوّض. مصباح LED يعطي 6.99 تيراهرتز. نذكر أن ليزر DFB بعرض 0.1 نانومتر يعطي 17.5 جيجاهرتز، أي أضيق بـ 400 مرة."}}, {"who": "kut", "tEn": "LED Speed Limit", "tAr": "حدّ سرعة مصباح LED", "points": [["Carriers live about 2–5 ns", "الحاملات تعيش 2 إلى 5 نانوثانية"], ["Light lags behind the current", "الضوء يتأخر عن التيار"], ["f3dB = 1 / (2π τ)", "النطاق = 1 ÷ (2π × العمر)"], ["Two types: surface and edge", "نوعان: سطحي وحافّي"]], "keyEn": "LED stays below ~200 MHz", "keyAr": "مصباح LED أقل من 200 ميغاهرتز تقريباً", "say": "عندما نحقن تيار، الإلكترونات لا تتحول إلى ضوء فوراً: تبقى 2 إلى 5 نانوثانية قبل أن تتّحد بالفجوات، مثل ماء يخرج من قمع. لذلك الضوء الخارج يتأخر ويتدوّر، وهذا يحدّ السرعة. هذا العمر τ هو الذي يحدد عرض النطاق f3dB = 1 ÷ 2πτ. وهناك نوعان لمصباح LED: باروس السطحي (الليف ملصوق على البقعة) والحافّي ELED (حزمة أضيق).", "simple": {"tEn": "Simply · LED Speed", "tAr": "ببساطة: سرعة مصباح LED", "blocks": [["Lifetime", "After an electron jumps up, it waits 2 to 5 ns before giving its light. This waiting makes the LED slow.", "عمر الحاملات", "بعد أن يصعد الإلكترون يبقى من 2 إلى 5 نانوثانية قبل أن يطلق ضوءه. هذا الانتظار هو سبب البطء."], ["Lag", "The current changes fast but the light follows slowly, like a heavy car behind the pedal.", "الضوء يتأخر", "التيار يتغيّر بسرعة لكن الضوء يلحقه ببطء، مثل سيارة ثقيلة تتأخر عن دواسة البنزين."], ["f3dB", "Bandwidth = 1 / (2π × lifetime). A shorter lifetime means a faster LED, still below 200 MHz.", "قانون السرعة", "النطاق = 1 ÷ (2π × العمر). كلما قصر العمر صار مصباح LED أسرع، ويبقى أقل من 200 ميغاهرتز."], ["Surface / Edge", "A surface LED emits from its face and is simplest. An edge LED emits from its side: faster and couples better.", "نوعان", "السطحي يخرج الضوء من وجهه وهو الأبسط. والحافّي يخرجه من حافته فهو أسرع ويدخل الليف أفضل."]]}, "ex": {"givenEn": "LED: τr = 3 ns, τnr = 9 ns. Find τ and f3dB.", "givenAr": "في مصباح LED العمر الإشعاعي 3 نانوثانية وغير الإشعاعي 9. أوجد العمر الفعّال والنطاق.", "laws": ["1/τ = 1/τ_{r} + 1/τ_{nr}", "f_{3dB} = 1 / (2π τ)"], "syms": [["τ", "Effective lifetime", "العمر الفعّال", "ns"], ["τ_{r}, τ_{nr}", "Radiative / non-radiative", "إشعاعي / غير إشعاعي", "ns"], ["f_{3dB}", "3-dB bandwidth", "عرض النطاق", "MHz"]], "ideaEn": "Shorter lifetime = faster LED", "ideaAr": "كلما قصر العمر صار مصباح LED أسرع", "steps": [["1/τ = 1/3 + 1/9 = 4/9  ⇒  τ = 2.25 ns", "نجمع الكسرين ثم نقلب الناتج"], ["f_{3dB} = 1 / (2π × 2.25 ns)", "نعوّض العمر في قانون النطاق"], ["f_{3dB} ≈ 70.7 MHz", "أقل من 100 ميغاهرتز: مصباح LED بطيء"]], "ansEn": "τ = 2.25 ns  ·  f3dB ≈ 70.7 MHz", "ansAr": "سرعة مصباح LED نحو 70 ميغاهرتز فقط.", "tEn": "Example · Carrier Lifetime", "tAr": "مثال: عمر الحاملات", "say": "نجمع 1/3 و1/9 فنحصل 4/9، فالعمر 2.25 نانوثانية. ثم النطاق = 1 على (2π × 2.25) = 70.7 ميغاهرتز. مصباح LED بطيء."}}, {"who": "abd", "tEn": "Three Lasing Conditions", "tAr": "شروط الليزرة الثلاثة", "points": [["Pump: more electrons up", "الضخ: إلكترونات أكثر في الأعلى"], ["Gain: a photon clones itself", "الكسب: الفوتون يستنسخ نفسه"], ["Mirrors: send light back", "المرايا: تعيد الضوء للتجويف"]], "keyEn": "Gain = internal loss + mirror loss", "keyAr": "الكسب = الفقد الداخلي + فقد المرايا", "say": "الليزر يحتاج ثلاثة أشياء. أولاً الضخ الكهربائي: نرفع عدداً كبيراً من الإلكترونات للأعلى، وهذا اسمه انقلاب التعداد، فيصير الانبعاث أقوى من الامتصاص. ثانياً وسط الكسب: الفوتون العابر يستنسخ فوتوناً مطابقاً له. ثالثاً المرايا: شقّ البلورة يعطي مرآتين انعكاسيتهما حوالي 32 بالمئة، فيرتدّ الضوء ويتضخّم. يبدأ الليزر عندما يتساوى الكسب مع كل الخسائر: الداخلية وخسارة المرايا.", "simple": {"tEn": "Simply · How Lasing Works", "tAr": "ببساطة: كيف يعمل الليزر", "blocks": [["Pump", "We pass a current so more electrons sit in the upper level, like charging a battery before use.", "الضخ", "نمرّر تياراً فيرتفع عدد الإلكترونات في المستوى الأعلى. مثل شحن بطارية قبل استعمالها."], ["Gain", "A photon passing a charged electron makes it release an identical photon. The photon clones itself.", "الكسب", "عندما يمرّ فوتون بإلكترون مشحون يجعله يطلق فوتوناً مطابقاً له. أي أن الفوتون يستنسخ نفسه فيتضاعف الضوء."], ["Mirrors", "Two mirrors send light back and forth so it multiplies each time. One lets a little out: the laser beam.", "المرايا", "مرآتان تعيدان الضوء ذهاباً وإياباً فيتضاعف كل مرة، وتسمح إحداهما بخروج جزء صغير هو شعاع الليزر."], ["Threshold", "The laser starts only when gain covers all the losses: internal loss and mirror loss.", "العتبة", "يبدأ الليزر فقط حين يغطّي الكسب كل الخسائر: الفقد الداخلي وفقد المرايا."]]}, "ex": {"givenEn": "αi = 15, αm = 45.58 (cm⁻¹), Γ = 0.40. Find gth.", "givenAr": "الفقد الداخلي 15، وفقد المرايا 45.58، ومعامل الحصر 0.40. أوجد كسب العتبة.", "laws": ["Γ g_{th} = α_{i} + α_{m}"], "syms": [["α_{i}", "Internal loss", "الفقد الداخلي", "1/cm"], ["α_{m}", "Mirror loss", "فقد المرايا", "1/cm"], ["Γ", "Confinement factor", "معامل الحصر", "—"], ["g_{th}", "Threshold gain", "كسب العتبة", "1/cm"]], "ideaEn": "Gain must repay every loss", "ideaAr": "الكسب يجب أن يعوّض كل الخسائر", "steps": [["α_{i} + α_{m} = 15 + 45.58 = 60.58", "نجمع كل الخسائر"], ["g_{th} = 60.58 / 0.40", "نقسم على معامل الحصر"], ["g_{th} ≈ 151.5 cm^{-1}", "كسب العتبة المطلوب"]], "ansEn": "g_{th} ≈ 151.5 cm^{-1}", "ansAr": "نحتاج كسباً قدره 151.5 لكل سنتيمتر.", "tEn": "Example · Threshold Gain", "tAr": "مثال: كسب العتبة", "say": "نجمع الخسائر 15 و45.58 فتصبح 60.58، ثم نقسم على 0.4 فنحصل 151.5. (فقد المرايا 45.58 محسوب مسبقاً من الانعكاسية والطول.)"}}, {"who": "abd", "tEn": "Single-Frequency Lasers", "tAr": "ليزرات أحادية التردد", "points": [["DFB: grating inside, one colour", "ليزر DFB فيه محزّز داخلي ولون واحد"], ["DBR: grating mirrors, tunable", "ليزر DBR بمرايا محزّزة وقابل للضبط"], ["VCSEL: light leaves the surface", "ليزر VCSEL يُخرج الضوء من السطح"]], "keyEn": "λ_{B} = 2 n Λ", "keyAr": "خطوة المحزّز Λ تحدد اللون", "say": "الليزر العادي يصدر عدة ألوان قريبة. لجعله لوناً واحداً نستعمل محزّز براگ: شقوق صغيرة منتظمة. في DFB المحزّز على طول التجويف كله، وهو معيار DWDM. في DBR المحزّز يعمل كمرآتين على الطرفين، وبحقن تيار فيهما نغيّر اللون. أما VCSEL فتجويفه قصير جداً (1 إلى 2 مايكرومتر) ويخرج الضوء من السطح بحزمة دائرية، وهو الشائع في مراكز البيانات. قانون براگ: الطول الموجي = 2 × معامل الانكسار × خطوة المحزّز.", "simple": {"tEn": "Simply · Laser Types", "tAr": "ببساطة: أنواع الليزر", "blocks": [["DFB", "A DFB laser has a grating inside, like a comb. It picks one colour, so the light is pure.", "محزّز داخل الليزر", "ليزر DFB فيه محزّز يشبه المشط داخل المادة. المشط يختار لوناً واحداً فيصدر ضوءاً نقياً."], ["DBR", "In a DBR laser the mirrors themselves are gratings. We tune its colour a little with heat or current.", "محزّز كمرآة", "ليزر DBR مرآتاه نفسهما محزّزتان. نضبط لونه قليلاً بتغيير الحرارة أو التيار."], ["VCSEL", "A VCSEL emits light upward from its surface, not its edge. It is small, cheap and good for short links.", "يشع من السطح", "ليزر VCSEL يخرج الضوء من سطحه للأعلى لا من حافته. صغير ورخيص ويصلح للمسافات القصيرة."], ["Bragg law", "Wavelength = 2 × index × pitch Λ. Change the pitch and the colour changes.", "من يحدد اللون؟", "الطول الموجي = 2 × معامل الانكسار × الخطوة Λ. نغيّر الخطوة فيتغيّر اللون."]]}, "ex": {"givenEn": "A DFB laser emits at 1550 nm, n = 3.25. Find Λ.", "givenAr": "ليزر DFB طوله الموجي 1550 نانومتر ومعامل الانكسار 3.25. أوجد خطوة المحزّز.", "laws": ["Λ = λ_{B} / (2 n)"], "syms": [["λ_{B}", "Bragg wavelength", "طول براگ الموجي", "nm"], ["n", "Refractive index", "معامل الانكسار", "—"], ["Λ", "Grating pitch", "خطوة المحزّز", "nm"]], "ideaEn": "The grating period picks the colour", "ideaAr": "دورة المحزّز تختار اللون", "steps": [["2 n = 2 × 3.25 = 6.5", "نضرب معامل الانكسار في 2"], ["Λ = 1550 / 6.5", "نقسم الطول الموجي على الناتج"], ["Λ ≈ 238.5 nm", "خطوة المحزّز المطلوبة"]], "ansEn": "Λ ≈ 238.5 nm", "ansAr": "نحفر محزّزاً دورته 238.5 نانومتر.", "tEn": "Example · Bragg Pitch", "tAr": "مثال: خطوة براگ", "say": "نضرب 2 في 3.25 فيصبح 6.5، ثم نقسم 1550 على 6.5 فنحصل 238.5 نانومتر."}}, {"who": "abd", "tEn": "DML vs MZM", "tAr": "تضمين مباشر وخارجي", "points": [["DML: current drives the laser", "التضمين المباشر: التيار يقود الليزر"], ["Problem: chirp, colour shifts", "المشكلة: انزياح اللون وتوسّع الطيف"], ["MZM: laser on, outside shutter", "التضمين الخارجي: مشباك خارجي"], ["MZM: zero chirp, long haul", "الخارجي: بلا انزياح للمسافات الطويلة"]], "keyEn": "Beyond f_{r}: ringing → use MZM", "keyAr": "فوق fr يظهر رنين فاستعمل MZM", "say": "هناك طريقتان لوضع البيانات على الضوء. التضمين المباشر DML: نغيّر تيار الليزر نفسه، وهو بسيط ورخيص ويصل حتى 2.5 جيجابت بالثانية، لكن تغيّر التيار يغيّر معامل الانكسار فيتزحزح لون الضوء (chirp) ويزداد التشتت. التضمين الخارجي MZM: الليزر يعمل بقدرة ثابتة، ومضمّن ماخ زيندر يعمل كمشباك: نغيّر الطور 180 درجة في ذراع واحد فيلغي الضوء. لا يوجد chirp، وتصل السرعة إلى 800 جيجابت بالثانية. وتوجد حدود للتضمين المباشر اسمها تردد الاهتزاز الاسترخائي fr.", "simple": {"tEn": "Simply · Modulation", "tAr": "ببساطة: التضمين", "blocks": [["DML", "We change the laser current itself: more current, stronger light. Simple and cheap, but it shakes the colour a bit.", "تضمين مباشر", "نغيّر تيار الليزر نفسه: تيار أكبر ضوء أقوى. بسيط ورخيص، لكنه يهزّ لون الليزر قليلاً."], ["Chirp", "When current changes fast, the colour shifts and the spectrum widens, so pulses blur over long distances.", "انزياح اللون", "عند تغيير التيار بسرعة يتغيّر لون الضوء فيتسع الطيف، وعلى المسافات الطويلة تتشوّه النبضات."], ["MZM", "The laser stays on all the time and an outside shutter opens and closes like a curtain. The colour never shifts.", "مضمّن خارجي", "الليزر يبقى مضاءً دائماً ومشباك خارجي يفتح ويغلق مثل ستارة. لا يتغيّر اللون أبداً."], ["Limit", "Above the relaxation frequency fr, direct modulation rings, so we use an external modulator for long links.", "متى نستعمل أيهما؟", "فوق تردد الاسترخاء fr يظهر رنين في التضمين المباشر، فنستعمل المضمّن الخارجي للمسافات الطويلة."]]}, "ex": {"givenEn": "fr = 20.1 GHz (from the source). Is 2.5 Gb/s safe?", "givenAr": "تردد الاهتزاز للّيزر 20.1 جيجاهرتز. هل السرعة 2.5 جيجابت بالثانية آمنة؟", "laws": ["Ratio = bit rate / f_{r}"], "syms": [["f_{r}", "Relaxation frequency", "تردد الاسترخاء", "GHz"], ["Ratio", "Rate compared to limit", "السرعة نسبة للحد", "—"]], "ideaEn": "Keep the bit rate well below fr", "ideaAr": "نُبقي السرعة أقل بكثير من الحد", "steps": [["Ratio = 2.5 / 20.1", "نقسم السرعة على الحد"], ["Ratio = 0.124", "النسبة قرابة 12 بالمئة من الحد"], ["0.124 < 1  ⇒  safe", "أقل من واحد فهو آمن"]], "ansEn": "Safe", "ansAr": "السرعة بعيدة عن الحد فلا يظهر رنين.", "tEn": "Example · Relaxation Limit", "tAr": "مثال: حدّ الاسترخاء", "say": "القيمة 20.1 جيجاهرتز مأخوذة من المصدر. نقسم 2.5 على 20.1 فنحصل 0.124، أي 12 بالمئة فقط من الحد، فالسرعة آمنة."}}, {"who": "null", "tEn": "Fiber vs Li-Fi Loss", "tAr": "خسارة الليف و Li-Fi", "points": [["Fiber: 0.005 dB over 10 m", "الليف: 0.005 ديسبل على 10 متر"], ["Li-Fi: 71 dB over 10 m", "الضوء الحر: 71 ديسبل على 10 متر"], ["Fiber traps light in a 9 μm core", "الليف يحبس الضوء بقلب 9 مايكرومتر"]], "keyEn": "Fiber = highway · Li-Fi = indoor", "keyAr": "الليف للبعيد وLi-Fi للداخل", "say": "نقارن عشرة أمتار في الليف وعشرة أمتار في الهواء. في الليف الفقد أسّي وصغير جداً: 0.005 ديسبل، أي يصل 99.88 بالمئة من القدرة. في Li-Fi الضوء ينتشر ككرة، والكاشف الصغير (1 سم مربع) يلتقط جزءاً ضئيلاً جداً، فالفقد 71 ديسبل. السبب أن الليف يحبس الضوء بالانعكاس الكلي داخل قلب قطره 9 مايكرومتر، فلا ينتشر. الخلاصة: الليف للمسافات الطويلة، وLi-Fi للوصول الداخلي الآمن.", "simple": {"tEn": "Simply · Fiber vs Li-Fi", "tAr": "ببساطة: الليف والهواء", "blocks": [["Fiber", "Light is trapped in a tiny 9 μm core, so it does not spread. Over 10 m it loses only 0.005 dB.", "الليف أنبوب للضوء", "الضوء محبوس داخل قلب صغير 9 مايكرومتر فلا يتفرق. على 10 أمتار يفقد 0.005 ديسبل فقط."], ["Li-Fi", "Light spreads in all directions like a lamp, so only a tiny part hits the detector. Over 10 m it loses 71 dB.", "الضوء في الهواء", "الضوء ينتشر في كل الاتجاهات مثل المصباح، فلا يصل للكاشف إلا جزء ضئيل. على 10 أمتار يفقد 71 ديسبل."], ["Choice", "Fiber is for long distances between cities. Li-Fi is for inside rooms, with no cables to lay.", "متى نستعمل أيهما؟", "الليف للمسافات البعيدة بين المدن. والـ Li-Fi داخل الغرف حيث لا نريد تمديد أسلاك."]]}, "ex": {"givenEn": "10 m of fiber, α = 0.5 dB/km. Find the loss.", "givenAr": "ليف طوله 10 أمتار وتوهينه 0.5 ديسبل لكل كيلومتر. أوجد الخسارة.", "laws": ["Loss = α × L", "P_{rx} = P_{tx} · 10^{−Loss/10}"], "syms": [["α", "Fiber attenuation", "توهين الليف", "dB/km"], ["L", "Fiber length", "طول الليف", "km"], ["Loss", "Total loss", "الخسارة الكلية", "dB"]], "ideaEn": "Guided light barely loses", "ideaAr": "الضوء الموجَّه يكاد لا يفقد", "steps": [["L = 10 m = 0.01 km", "نقسم المتر على 1000"], ["Loss = 0.5 × 0.01 = 0.005 dB", "نضرب التوهين في الطول"], ["10^{−0.0005} = 0.9988  ⇒  99.88%", "نحوّل الديسبل إلى نسبة تصل"]], "ansEn": "Loss = 0.005 dB", "ansAr": "يصل تقريباً كل الضوء، 99.88 بالمئة.", "tEn": "Example · 10 m Path Loss", "tAr": "مثال: خسارة 10 متر", "say": "10 أمتار تساوي 0.01 كيلومتر. الخسارة 0.5 × 0.01 = 0.005 ديسبل، أي يصل 99.88 بالمئة من القدرة."}}, {"who": "null", "tEn": "TIR and NA", "tAr": "الانعكاس الكلي وNA", "points": [["Core index is above cladding", "معامل القلب أعلى من الغلاف"], ["Past φc: 100% reflection", "بعد الزاوية الحرجة: انعكاس كامل"], ["NA = √(n₁² − n₂²) = sin θA", "NA تحدد مخروط القبول"]], "keyEn": "Single-mode core = 9 μm", "keyAr": "قلب أحادي النمط 9 مايكرومتر", "say": "الليف له قلب ومعامل انكساره n1 أعلى من الغلاف n2. إذا اصطدم الضوء بالحدّ بزاوية أكبر من الزاوية الحرجة، ينعكس بالكامل ولا يخرج، وهذا الانعكاس الداخلي الكلي. والضوء الذي يدخل الليف يجب أن يكون داخل مخروط قبول زاويته θA، والفتحة العددية NA تقيس حجمه. وبما أن قلب الليف أحادي النمط 9 مايكرومتر فقط، يجب محاذاة الليزر بدقة أقل من ميكرون.", "simple": {"tEn": "Simply · Light in Fiber", "tAr": "ببساطة: الضوء في الليف", "blocks": [["Core > cladding", "The core index is slightly higher than the cladding, so light stays trapped in the core.", "القلب أكثف من الغلاف", "معامل انكسار القلب أعلى قليلاً من الغلاف، فيبقى الضوء محبوساً داخل القلب."], ["Total reflection", "If light hits the boundary beyond the critical angle it reflects completely, like a mirror, and keeps travelling.", "الانعكاس الكلي", "إذا اصطدم الضوء بالحدود بزاوية أكبر من الزاوية الحرجة ينعكس بالكامل كالمرآة، فيبقى سائراً داخل الليف."], ["NA", "NA sets the widest angle light can enter. Light outside this cone does not stay in the core.", "مخروط القبول", "الفتحة العددية NA تحدد أوسع زاوية يدخل منها الضوء. أي ضوء خارج هذا المخروط لا ينحبس في القلب."]]}, "ex": {"givenEn": "n1 = 1.480 (core), n2 = 1.460 (cladding). Find NA and θA.", "givenAr": "معامل القلب 1.480 والغلاف 1.460. أوجد الفتحة العددية وزاوية القبول.", "laws": ["NA = √(n_{1}^{2} − n_{2}^{2})", "θ_{A} = arcsin(NA)"], "syms": [["n_{1}, n_{2}", "Core / cladding index", "معامل القلب والغلاف", "—"], ["NA", "Numerical aperture", "الفتحة العددية", "—"], ["θ_{A}", "Acceptance angle", "زاوية القبول", "°"]], "ideaEn": "Small index gap = narrow acceptance cone", "ideaAr": "فرق صغير بين المعاملين = مخروط ضيق", "steps": [["1.480^{2} − 1.460^{2} = 0.0588", "نربّع كل رقم ثم نطرح"], ["NA = √0.0588 = 0.2425", "نأخذ الجذر التربيعي"], ["θ_{A} = arcsin(0.2425) = 14.03°", "الجيب العكسي يعطي الزاوية"]], "ansEn": "NA = 0.2425  ·  θA = 14.03°", "ansAr": "فقط الضوء داخل مخروط 14 درجة يُحبس في القلب.", "tEn": "Example · Angle and NA", "tAr": "مثال: الزاوية و NA", "say": "1.48 تربيع ناقص 1.46 تربيع يساوي 0.0588، جذره 0.2425 وهو NA. ثم الجيب العكسي يعطي 14.03 درجة."}}, {"who": "null", "tEn": "Power in dB and dBm", "tAr": "القدرة بالديسبل", "points": [["dB = ratio; 3 dB halves power", "الديسبل نسبة، و3 ديسبل تنصّف القدرة"], ["dBm = power versus 1 mW", "القدرة المطلقة تقاس مقابل ملي واط"], ["0 dBm = 1 mW, +10 dBm = 10 mW", "صفر ديسبل ملي واط = واحد ملي واط"]], "keyEn": "Launch − losses = received", "keyAr": "المستلَم = الإطلاق ناقص الخسائر", "say": "الديسبل dB يقيس النسبة: كل 3 ديسبل خسارة تنصّف القدرة. أما dBm فهو قدرة مطلقة نسبةً إلى 1 ملي واط: صفر dBm يساوي 1 ملي واط، و+10 تساوي 10 ملي واط، و−10 تساوي 0.1 ملي واط. فائدة الديسبل أن الضرب يصبح جمعاً: نطرح خسائر الليف والمقرنات من قدرة الإطلاق مباشرة. والمستقبل من نوع PIN يقرأ حتى حوالي −20 dBm.", "simple": {"tEn": "Simply · Decibels", "tAr": "ببساطة: الديسبل", "blocks": [["dB", "It does not measure power itself, it compares it. Every 3 dB of loss halves the power, every 10 dB leaves one tenth.", "الديسبل نسبة", "لا يقيس القدرة نفسها بل يقارنها. كل 3 ديسبل خسارة تعني أن القدرة صارت النصف، وكل 10 ديسبل تعني عُشرها."], ["dBm", "Absolute power compared with 1 mW. 0 dBm is 1 mW, 10 dBm is 10 mW, and −10 dBm is 0.1 mW.", "الديسبل ملي واط", "قدرة مطلقة مقارنة بملي واط واحد. صفر يعني ملي واط واحد، و10 تعني 10 ملي واط، وسالب 10 تعني عُشر ملي واط."], ["Why dB?", "Because losses add instead of multiply. Launch power minus all losses equals received power.", "لماذا نستعمله؟", "لأن الخسائر تُجمع بدل أن تُضرب. قدرة الإطلاق ناقص كل الخسائر تساوي القدرة المستلمة."]]}, "ex": {"givenEn": "Launch +3.98 dBm. Fiber loss 10 dB, connectors 1 dB. Find Prx.", "givenAr": "قدرة الإطلاق 3.98 ديسبل ملي واط، وخسارة الليف 10 ديسبل، والمقرنات 1. أوجد المستلَم.", "laws": ["P_{rx} (dBm) = P_{in} (dBm) − Loss (dB)"], "syms": [["P_{in}", "Launched power", "قدرة الإطلاق", "dBm"], ["Loss", "Total loss", "الخسارة الكلية", "dB"], ["P_{rx}", "Received power", "القدرة المستلمة", "dBm"]], "ideaEn": "In dB, losses simply add up", "ideaAr": "بالديسبل تُجمع الخسائر ببساطة", "steps": [["Loss = 10 + 1 = 11.0 dB", "نجمع كل الخسائر"], ["P_{rx} = 3.98 − 11.0", "نطرح الخسارة من قدرة الإطلاق"], ["P_{rx} = −7.02 dBm", "القدرة المستلمة"]], "ansEn": "Prx = −7.02 dBm", "ansAr": "هي نحو 199 مايكرو واط، فالوصلة تعمل.", "tEn": "Example · Link Budget", "tAr": "مثال: ميزانية الوصلة", "say": "نجمع الخسائر 10 و1 فتصبح 11. نطرح من 3.98 فنحصل ناقص 7.02 ديسبل ملي واط. هذه تساوي 199 مايكرو واط تقريباً."}}, {"who": "null", "tEn": "Chromatic Dispersion", "tAr": "التشتت اللوني", "points": [["Colours travel at different speeds", "الألوان تسير بسرعات مختلفة"], ["ΔT = |D| · L · Δλ", "اتساع النبضة = D × L × Δλ"], ["LED 58.8 Mb/s, DFB 23.5 Gb/s", "الليزر أسرع من مصباح LED بكثير"]], "keyEn": "DFB spreads 400× less", "keyAr": "اتساع DFB أقل بـ 400 مرة", "say": "مثل المنشور الزجاجي الذي يفرّق الألوان، كل لون في الليف له سرعة مختلفة. لذلك النبضة تتسع أثناء الانتقال: اتساع النبضة = معامل التشتت D × الطول L × عرض الطيف Δλ. على 25 كم، مصباح LED (40 نانومتر) يعطي 17 نانوثانية فتحدد السرعة بـ 58.8 ميغابت. أما ليزر DFB (0.1 نانومتر) فيعطي 42.5 بيكوثانية فتصل السرعة 23.5 جيجابت. القاعدة: طيف أضيق يهزم التشتت.", "simple": {"tEn": "Simply · Dispersion", "tAr": "ببساطة: التشتت", "blocks": [["Colour speeds", "The source has many colours, and each travels at a different speed in glass, so some arrive before others.", "كل لون بسرعته", "الضوء الخارج من المصدر فيه ألوان كثيرة، وكل لون يسير بسرعة مختلفة في الزجاج فيصل بعضها قبل بعض."], ["Pulse spreads", "The uneven arrival stretches the pulse. If neighbouring pulses overlap, the receiver cannot tell 0 from 1.", "النبضة تتسع", "الوصول المتفاوت يمدّد النبضة. إذا تداخلت النبضات المتجاورة لم يعد المستقبل يميّز الصفر من الواحد."], ["ΔT = D · L · Δλ", "Spread = D × length × linewidth. A laser has a narrow linewidth, so it spreads 400 times less than an LED.", "قانون الاتساع", "الاتساع = معامل التشتت × طول الليف × عرض الطيف. الليزر طيفه ضيق فاتساعه أقل بـ 400 مرة من مصباح LED."]]}, "ex": {"givenEn": "D = 17 ps/(nm·km), L = 25 km, LED Δλ = 40 nm. Find ΔT and B.", "givenAr": "معامل التشتت 17، وطول الليف 25 كيلومتراً، وعرض طيف مصباح LED 40 نانومتر. أوجد الاتساع والسرعة.", "laws": ["ΔT = |D| · L · Δλ", "B ≈ 1 / ΔT"], "syms": [["ΔT", "Pulse spreading", "اتساع النبضة", "ps"], ["D", "Dispersion parameter", "معامل التشتت", "ps/nm·km"], ["Δλ", "Source linewidth", "عرض طيف المصدر", "nm"], ["B", "Max bit rate", "أقصى سرعة", "b/s"]], "ideaEn": "Wider linewidth = more spreading = slower", "ideaAr": "طيف أوسع = اتساع أكبر = سرعة أقل", "steps": [["ΔT = 17 × 25 × 40 = 17,000 ps", "نضرب الأرقام الثلاثة"], ["17,000 ps = 17 ns", "نحوّل البيكو إلى نانو"], ["B ≈ 1 / 17 ns ≈ 58.8 Mb/s", "السرعة هي مقلوب الاتساع"]], "ansEn": "ΔT = 17 ns  ·  B ≈ 58.8 Mb/s", "ansAr": "مصباح LED بطيء. أما ليزر DFB فيصل نحو 23.5 جيجابت.", "tEn": "Example · Pulse Spreading", "tAr": "مثال: اتساع النبضة", "say": "نضرب 17 في 25 في 40 فنحصل 17,000 بيكوثانية، أي 17 نانوثانية، والسرعة 58.8 ميغابت. لو كان ليزر DFB بعرض 0.1 نانومتر لكان الاتساع 42.5 بيكوثانية والسرعة 23.5 جيجابت."}}, {"who": "null", "tEn": "Li-Fi Transmitters", "tAr": "مرسلات Li-Fi", "points": [["Ceiling LED: light + data", "مصباح السقف: إضاءة وبيانات"], ["Three types: slow to fast", "ثلاثة أنواع من البطيء إلى السريع"], ["Lambertian pattern: cos^{m} θ", "نمط لامبرت: الأقوى في الأسفل"]], "keyEn": "Walls block light = secure", "keyAr": "الجدران تحجب الضوء فالنظام آمن", "say": "في Li-Fi مصباح السقف يضيء الغرفة ويرسل البيانات معاً، لأنه يُبدَّل ملايين المرات في الثانية والعين لا ترى الوميض فوق 200 هرتز. الأنواع: LED أبيض 2 إلى 5 ميغاهرتز (الفوسفور يبطّئه)، مصفوفات micro-LED فوق 500 ميغاهرتز، وVCSEL تحت أحمر من 1 إلى 10 جيجابت. شدة الإشعاع تتبع نموذج لامبرت، والقدرة المستلمة تعتمد على مساحة الكاشف والمسافة. والضوء لا يخترق الجدران فالتنصّت من الخارج صعب.", "simple": {"tEn": "Simply · Li-Fi", "tAr": "ببساطة: Li-Fi", "blocks": [["Ceiling LED", "A ceiling lamp lights the room and flickers very fast, too fast to see. The flicker carries the data.", "مصباح يرسل بيانات", "مصباح السقف يضيء الغرفة ويومض بسرعة كبيرة لا تراها العين، وهذا الوميض يحمل البيانات."], ["3 types", "A white LED gives 2 to 5 MHz, a micro-LED over 500 MHz, and an infrared VCSEL 1 to 10 Gb/s.", "ثلاثة أنواع", "مصباح أبيض بسرعة 2 إلى 5 ميغاهرتز، ثم LED دقيق بأكثر من 500 ميغاهرتز، ثم ليزر VCSEL تحت أحمر بين 1 و10 جيجابت."], ["Lambertian", "Light is strongest straight below the lamp and weakens to the sides. This is the Lambertian pattern.", "الأقوى في الأسفل", "الضوء أقوى ما يكون تحت المصباح مباشرة ويضعف كلما ابتعدنا للجانب. هذا هو نمط لامبرت."], ["Secure", "Walls block light, so nobody outside the room can pick up your data.", "آمن", "الجدران تحجب الضوء، فلا يستطيع شخص خارج الغرفة التقاط بياناتك."]]}, "ex": {"givenEn": "2.0 W LED, m = 1, detector 1 cm² straight below at d = 2 m.", "givenAr": "مصباح 2 واط ورتبة لامبرت 1، وكاشف مساحته 1 سم مربع تحته مباشرة على 2 متر.", "laws": ["I = (m+1)/(2π) · P_{t}", "P_{rx} = I · A_{det} / d^{2}"], "syms": [["I", "Radiant intensity", "الشدة الإشعاعية", "W/sr"], ["A_{det}", "Detector area", "مساحة الكاشف", "m²"], ["d", "Distance", "المسافة", "m"]], "ideaEn": "Intensity on the axis, then spread over d²", "ideaAr": "الشدة على المحور ثم تتوزع على مربع المسافة", "steps": [["I = (1+1)/(2π) × 2.0 = 0.6366 W/sr", "نعوّض رتبة لامبرت وقدرة المصباح"], ["P_{rx} = 0.6366 × 10^{-4} / 2^{2}", "نضرب بالمساحة ونقسم على مربع المسافة"], ["P_{rx} ≈ 15.9 μW", "القدرة المستلمة"]], "ansEn": "Prx ≈ 15.9 μW", "ansAr": "وهي نحو سالب 18 ديسبل ملي واط.", "tEn": "Example · Lambertian Link", "tAr": "مثال: وصلة لامبرتية", "say": "تحت المصباح مباشرة cos تساوي 1. الشدة 0.6366 واط لكل ستيراديان. نضربها في 10 أس ناقص 4 ونقسم على 4 فنحصل 15.9 مايكرو واط."}}, {"who": "null", "tEn": "Eye Diagram and ER", "tAr": "مخطط العين وER", "points": [["Eye height = noise margin", "ارتفاع العين = هامش الضجيج"], ["Crossing width = jitter", "عرض التقاطع = ارتعاش التوقيت"], ["Low extinction ratio costs power", "نسبة إخماد قليلة تكلّف قدرة"]], "keyEn": "Open eye ⇒ BER ≤ 10^{-12}", "keyAr": "عين مفتوحة = أخطاء قليلة جداً", "say": "مخطط العين نحصل عليه بوضع آلاف فترات البتات فوق بعضها على راسم الإشارة. ارتفاع العين يعبّر عن هامش الضجيج، وعرض التقاطع يعبّر عن ارتعاش التوقيت. القناع القياسي ITU-T G.957 مضلّع يجب ألا تلمسه الإشارة. وإذا تركنا P0 أكبر من صفر نتجنب تأخر التشغيل، لكن يبقى ضوء في البت صفر فنحتاج قدرة إضافية: هذه عقوبة نسبة الإخماد δ = 10 log[(re+1)/(re−1)].", "simple": {"tEn": "Simply · Eye Diagram", "tAr": "ببساطة: مخطط العين", "blocks": [["Eye diagram", "We draw all the pulses on top of each other and an eye shape appears. An open eye means a good signal.", "ما هو؟", "نرسم كل النبضات فوق بعضها على الشاشة فيظهر شكل عين. العين المفتوحة تعني إشارة جيدة."], ["Height / width", "Height is the noise margin, higher is better. Width at the crossing is timing jitter.", "ارتفاع العين وعرضها", "الارتفاع هو هامش الضجيج، كلما ارتفع كان أفضل. وعرض التقاطع هو ارتعاش التوقيت."], ["Extinction ratio", "The ratio of power in a 1 to a 0. If the 0 still has a lot of light, the eye closes and we need more power.", "نسبة الإخماد", "نسبة قدرة الواحد إلى الصفر. إذا بقي في الصفر ضوء كثير ضاقت العين ونحتاج قدرة أكثر."]]}, "ex": {"givenEn": "Extinction ratio re = P1/P0 = 8. Find the penalty.", "givenAr": "نسبة الإخماد تساوي 8. أوجد عقوبة القدرة.", "laws": ["δ_{ex} = 10 log_{10}[(r_{e} + 1)/(r_{e} − 1)]"], "syms": [["δ_{ex}", "Power penalty", "عقوبة القدرة", "dB"], ["r_{e}", "Extinction ratio", "نسبة الإخماد", "—"]], "ideaEn": "Lower extinction ratio = bigger penalty", "ideaAr": "كلما قلّت نسبة الإخماد زادت العقوبة", "steps": [["(8 + 1) / (8 − 1) = 9/7 = 1.286", "نعوّض 8 في القوسين"], ["log(1.286) = 0.109", "نأخذ اللوغاريتم"], ["δ = 10 × 0.109 = 1.09 dB", "نضرب في 10"]], "ansEn": "δ ≈ 1.09 dB", "ansAr": "لو نزلت النسبة إلى 4 صارت العقوبة 2.22 ديسبل.", "tEn": "Example · ER Penalty", "tAr": "مثال: عقوبة ER", "say": "نعوّض 8: تسعة على سبعة تساوي 1.286، لوغاريتمها 0.109، نضرب في 10 فنحصل 1.09 ديسبل. لو كانت النسبة 4 فالعقوبة 2.22 ديسبل."}}];
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const eq=s=>esc(s).replace(/_\{([^}]*)\}/g,'<sub>$1</sub>').replace(/\^\{([^}]*)\}/g,'<sup>$1</sup>');
+const bi=(en,ar,cls='')=>`<span class="bi ${cls}"><span class="en">${eq(en)}</span><span class="ar">${eq(ar)}</span></span>`;
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C={};
+function readC(){const cs=getComputedStyle(document.documentElement);['bg','bg2','surface','surface2','line','fg','muted','beam','hot','violet','green','warn'].forEach(k=>C[k]=cs.getPropertyValue('--'+k).trim());}
+readC();
+new MutationObserver(readC).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',readC)}catch(e){}
+const fmt=(v,d=2)=>Number(v).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:0});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+function rgba(hex,a){const h=hex.replace('#','');const n=parseInt(h.length===3?h.split('').map(x=>x+x).join(''):h,16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+
+/* ---------- widget kit ---------- */
+const LOOP=[];let T0=performance.now();
+function frame(now){const t=REDUCED?0:(now-T0)/1000;for(const w of LOOP){if(w.o.vis){try{w.o.ctx.clearRect(0,0,w.o.w,w.o.h);w.draw(w.o.ctx,w.o.w,w.o.h,t)}catch(e){console.error(e)}}}requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+function mkCanvas(host,h,draw){
+  const cv=document.createElement('canvas');cv.className='cv';cv.style.height=h+'px';host.appendChild(cv);
+  const ctx=cv.getContext('2d');const o={cv,ctx,w:300,h,vis:false};
+  const rs=()=>{const r=cv.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,2);cv.width=Math.max(1,r.width*d);cv.height=Math.max(1,r.height*d);ctx.setTransform(d,0,0,d,0,0);o.w=r.width;o.h=r.height};
+  new ResizeObserver(rs).observe(cv);rs();
+  new IntersectionObserver(e=>{o.vis=e[0].isIntersecting},{rootMargin:'100px'}).observe(cv);
+  LOOP.push({o,draw});return o;
+}
+function ctl(host,id,en,ar,min,max,step,val,unit,format){
+  const d=document.createElement('div');d.className='ctl';
+  d.innerHTML=`<div class="row">${bi(en,ar)}<b id="${id}v"></b></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}">`;
+  host.appendChild(d);const inp=d.querySelector('input'),out=d.querySelector('b');
+  const o={v:+val,on:[]};const upd=()=>{o.v=+inp.value;out.textContent=(format?format(o.v):fmt(o.v))+(unit?' '+unit:'');o.on.forEach(f=>f(o.v))};
+  inp.addEventListener('input',upd);upd();o.set=v=>{inp.value=v;upd()};return o;
+}
+function tog(host,id,items,onchange,start=0){
+  const d=document.createElement('div');d.className='tog';d.id=id;
+  items.forEach(([k,en,ar],i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=bi(en,ar);b.setAttribute('aria-pressed',i===start);b.onclick=()=>{$$('button',d).forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');o.v=k;onchange&&onchange(k)};d.appendChild(b)});
+  host.appendChild(d);const o={v:items[start][0]};return o;
+}
+function readout(host,items){
+  const d=document.createElement('div');d.className='read';
+  items.forEach(([id,en,ar])=>{const t=document.createElement('div');t.className='tile';t.innerHTML=`<span class="lbl">${bi(en,ar)}</span><b id="${id}">–</b>`;d.appendChild(t)});
+  host.appendChild(d);
+  return (id,txt,cls)=>{const b=d.querySelector('#'+id);if(b){b.textContent=txt;b.style.fontSize=String(txt).length>14?'.88rem':'';const t=b.parentNode;t.className='tile'+(cls?' '+cls:'')}};
+}
+function txt(ctx,s,x,y,col,size=13,al='left',font='IBM Plex Mono, monospace'){ctx.fillStyle=col;ctx.font=`500 ${size}px ${font}`;ctx.textAlign=al;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+function glow(ctx,x,y,r,col,a=1){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(col,a));g.addColorStop(1,rgba(col,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function axes(ctx,x0,y0,x1,y1,col){ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x0,y1);ctx.lineTo(x0,y0);ctx.moveTo(x0,y1);ctx.lineTo(x1,y1);ctx.stroke()}
+function mkDemo(host){const d=document.createElement('div');d.className='demo';host.appendChild(d);return d}
+const wl2rgb=l=>{/* visible-ish mapping for display only */const t=clamp((l-800)/(1700-800),0,1);return t<.5?'#FFB454':'#FF6B4A'};
+
+const W=[];
+/* 0 carrier physics */
+W[0]=d=>{
+  const pts=[[800,2.6],[850,2.0],[900,1.3],[1000,.8],[1100,.6],[1200,.45],[1310,.35],[1383,.75],[1450,.3],[1550,.2],[1625,.28],[1700,.5]];
+  const loss=l=>{for(let i=0;i<pts.length-1;i++)if(l<=pts[i+1][0])return lerp(pts[i][1],pts[i+1][1],(l-pts[i][0])/(pts[i+1][0]-pts[i][0]));return pts[pts.length-1][1]};
+  let s;
+  mkCanvas(d,300,(c,w,h,t)=>{
+    const px=48,py=24,pw=w-px-16,ph=h-py-44,X=l=>px+(l-800)/900*pw,Y=a=>py+ph*(1-a/3);
+    [[850,C.warn],[1310,C.beam],[1550,C.hot]].forEach(([l,col])=>{c.fillStyle=rgba(col,.22);c.fillRect(X(l)-pw*25/900,py,pw*50/900,ph);txt(c,l,X(l),py-10,col,12,'center')});
+    axes(c,px,py,px+pw,py+ph,C.muted);
+    c.fillStyle=C.muted;[0,1,2,3].forEach(a=>txt(c,a,px-8,Y(a),C.muted,11,'right'));[800,1000,1200,1400,1600].forEach(l=>txt(c,l,X(l),py+ph+14,C.muted,11,'center'));
+    txt(c,'nm',px+pw,py+ph+30,C.muted,11,'right');txt(c,'dB/km',px-8,py-10,C.muted,11,'right');
+    c.strokeStyle=C.fg;c.lineWidth=3;c.beginPath();for(let l=800;l<=1700;l+=5){const x=X(l),y=Y(loss(l));l===800?c.moveTo(x,y):c.lineTo(x,y)}c.stroke();
+    const x=X(s.v),y=Y(loss(s.v));c.setLineDash([4,4]);c.strokeStyle=C.beam;c.lineWidth=1.5;c.beginPath();c.moveTo(x,py);c.lineTo(x,py+ph);c.stroke();c.setLineDash([]);
+    const p=.6+.4*Math.sin(t*4);glow(c,x,y,22*p+8,C.beam,.8);c.fillStyle=C.beam;c.beginPath();c.arc(x,y,5,0,7);c.fill();
+    c.strokeStyle=rgba(C.hot,.8);c.lineWidth=2;c.beginPath();for(let i=0;i<=40;i++){const xx=px+i*(pw/40),yy=py+ph+0;}c.stroke();
+  });
+  s=ctl(d,'w0l','Wavelength','الطول الموجي',800,1700,5,1550,'nm');
+  const set=readout(d,[['w0e','Photon energy','طاقة الفوتون'],['w0f','Frequency','التردد'],['w0a','Loss','الفقد']]);
+  const u=()=>{set('w0e',fmt(1.2406/(s.v/1000),4)+' eV','hot');set('w0f',fmt(299792458/(s.v*1e-9)/1e12,1)+' THz');set('w0a',fmt(loss(s.v),2)+' dB/km',loss(s.v)<=.35?'good':'')};s.on.push(u);u();
+};
+/* 1 RF vs light */
+W[1]=d=>{
+  let s,t0=null;
+  mkCanvas(d,280,(c,w,h,t)=>{
+    if(t0===null)t0=t;const g=REDUCED?1:clamp((t-t0)/1.4,0,1),e=1-Math.pow(1-g,3);
+    const base=h-52,top=34,bh=base-top,fl=193500/s.v;
+    c.strokeStyle=C.muted;c.lineWidth=1.5;c.beginPath();c.moveTo(24,base);c.lineTo(w-24,base);c.stroke();
+    const bw=Math.min(110,w*.22),x1=w*.25-bw/2,x2=w*.7-bw/2,lh=bh*e,rh=Math.max(3,lh/fl);
+    const gr=c.createLinearGradient(0,base-lh,0,base);gr.addColorStop(0,C.beam);gr.addColorStop(1,rgba(C.beam,.35));
+    c.fillStyle=gr;c.fillRect(x2,base-lh,bw,lh);glow(c,x2+bw/2,base-lh,50,C.beam,.5*e);
+    c.fillStyle=C.hot;c.fillRect(x1,base-rh,bw,rh);
+    txt(c,fmt(1935*e,0)+' GHz',x2+bw/2,base-lh-14,C.beam,15,'center');txt(c,fmt(10*s.v*e,0)+' MHz',x1+bw/2,base-rh-14,C.hot,15,'center');
+    txt(c,'Light · ضوء',x2+bw/2,base+20,C.fg,13,'center','IBM Plex Sans Arabic, sans-serif');txt(c,'Radio · راديو',x1+bw/2,base+20,C.fg,13,'center','IBM Plex Sans Arabic, sans-serif');
+    txt(c,'× '+fmt(fl,0),w*.47,base-bh*.55,C.warn,22,'center');c.strokeStyle=C.warn;c.lineWidth=2;c.beginPath();c.moveTo(x1+bw+6,base-bh*.45);c.lineTo(x2-8,base-bh*.45);c.stroke();
+  });
+  s=ctl(d,'w1f','Radio carrier','حامل الراديو',1,10,.5,5,'GHz');
+  const set=readout(d,[['w1r','Radio bandwidth (1%)','نطاق الراديو'],['w1o','Light bandwidth (1%)','نطاق الضوء'],['w1x','Light is wider by','الضوء أوسع بـ']]);
+  const u=()=>{set('w1r',fmt(10*s.v,1)+' MHz');set('w1o','1,935 GHz','hot');set('w1x','× '+fmt(193500/s.v,0),'good')};s.on.push(u);u();
+};
+/* 2 TX module P-I */
+W[2]=d=>{
+  const Ith=18,S=.25;let s,tg;
+  mkCanvas(d,300,(c,w,h,t)=>{
+    const px=48,py=22,pw=w-px-20,ph=h-py-44,X=i=>px+i/70*pw,Y=p=>py+ph*(1-p/12);
+    axes(c,px,py,px+pw,py+ph,C.muted);[0,3,6,9,12].forEach(p=>txt(c,p,px-8,Y(p),C.muted,11,'right'));[0,20,40,60].forEach(i=>txt(c,i,X(i),py+ph+14,C.muted,11,'center'));
+    txt(c,'P (mW)',px+4,py-8,C.muted,11);txt(c,'I (mA)',px+pw,py+ph+30,C.muted,11,'right');
+    c.strokeStyle=C.hot;c.lineWidth=3.5;c.beginPath();c.moveTo(X(0),Y(0));c.lineTo(X(Ith),Y(0));c.lineTo(X(66),Y(S*(66-Ith)));c.stroke();
+    txt(c,'Ith',X(Ith),py+ph-14,C.warn,12,'center');c.fillStyle=C.warn;c.beginPath();c.arc(X(Ith),Y(0),4,0,7);c.fill();
+    const I=s.v,P=Math.max(0,S*(I-Ith));c.setLineDash([4,4]);c.strokeStyle=C.muted;c.beginPath();c.moveTo(X(I),py+ph);c.lineTo(X(I),Y(P));c.lineTo(px,Y(P));c.stroke();c.setLineDash([]);
+    glow(c,X(I),Y(P),12+P*1.6+Math.sin(t*6)*2,C.beam,.9);c.fillStyle=C.beam;c.beginPath();c.arc(X(I),Y(P),6,0,7);c.fill();
+    const ax=w-60,ay=60;glow(c,ax,ay,14+P*2,C.hot,clamp(P/10,0,1)*.8+.05);c.fillStyle=C.surface2;c.fillRect(ax-26,ay-10,30,20);c.strokeStyle=C.line;c.strokeRect(ax-26,ay-10,30,20);
+    if(P>0){c.strokeStyle=rgba(C.hot,.9);c.lineWidth=2+P*.2;c.beginPath();c.moveTo(ax+4,ay);c.lineTo(ax+30,ay);c.stroke()}
+  });
+  s=ctl(d,'w2i','Drive current I','تيار القيادة',0,70,1,58,'mA');
+  tg=tog(d,'w2t',[[20,'Bit 0 (20 mA)','البت صفر'],[58,'Bit 1 (58 mA)','البت واحد']],v=>s.set(v),1);
+  const set=readout(d,[['w2p','Power P','القدرة'],['w2d','In dBm','بالديسبل ملي واط'],['w2s','State','الحالة']]);
+  const u=()=>{const P=Math.max(0,S*(s.v-Ith));set('w2p',fmt(P,2)+' mW','hot');set('w2d',P>0?fmt(10*Math.log10(P),2)+' dBm':'–∞');set('w2s',s.v>Ith?'Lasing · يعمل ليزراً':'Below threshold · تحت العتبة',s.v>Ith?'good':'bad')};s.on.push(u);u();
+};
+/* 3 LED vs laser */
+W[3]=d=>{
+  const P=[];let last=0,eL=0,cL=0,eR=0,cR=0,acc=[0,0];
+  const cols=['#FF8A4C','#FFD166','#FF5C8A','#B79CFF'];
+  let set;
+  mkCanvas(d,340,(c,w,h,t)=>{
+    const dt=clamp(t-last,0,.05);last=t;const fx=w-70,half=h/2;
+    [[0,'LED'],[1,'Laser']].forEach(([k,n])=>{const y0=k*half;c.fillStyle=rgba(C.surface2,.7);c.fillRect(8,y0+6,w-16,half-12);txt(c,n,18,y0+20,C.muted,12)});
+    const cy=[half/2,half+half/2];
+    c.fillStyle=C.line;[0,1].forEach(k=>{c.fillRect(fx,k*half+10,10,cy[k]-13-(k*half+10));c.fillRect(fx,cy[k]+13,10,(k*half+half-10)-(cy[k]+13))});
+    [0,1].forEach(k=>{c.fillStyle=rgba(C.beam,.5);c.fillRect(fx,cy[k]-13,10,26);txt(c,'core',fx+5,cy[k]-22,C.beam,10,'center')});
+    glow(c,50,cy[0],26,C.hot,.7);glow(c,50,cy[1],26,C.hot,.9);
+    if(!REDUCED){acc[0]+=dt*34;acc[1]+=dt*34}
+    for(let k=0;k<2;k++)while(acc[k]>=1){acc[k]--;const a=k?(Math.random()-.5)*.1:Math.asin(Math.random()*1.9-.95);const yy=cy[k]+(k?(Math.random()-.5)*28:0);P.push({k,x:56,y:yy,vx:Math.cos(a)*300,vy:Math.sin(a)*300,col:k?C.hot:cols[Math.floor(Math.random()*4)],ok:null});if(k)eR++;else eL++}
+    if(REDUCED&&P.length===0){for(let i=0;i<30;i++)P.push({k:i%2,x:60+i*6,y:cy[i%2]+(i-15)*.6,vx:0,vy:0,col:cols[i%4],ok:null})}
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx*dt;p.y+=p.vy*dt;
+      const top=p.k*half+8,bot=top+half-16;
+      if(p.ok===null&&p.x>=fx){p.ok=Math.abs(p.y-cy[p.k])<=13;if(p.ok){p.k?cR++:cL++}p.vx=p.ok?p.vx:0;p.vy=0;p.dead=p.ok?0:1}
+      if(p.y<top||p.y>bot)p.vy=0,p.vx=p.vx*.2;
+      if(p.x>w+10||(p.dead&&(p.life=(p.life||0)+dt)>.25)||(p.vx<20&&!REDUCED&&p.x<fx&&(p.life=(p.life||0)+dt)>1)){P.splice(i,1);continue}
+      c.strokeStyle=rgba(p.col,.35);c.lineWidth=1.5;c.beginPath();c.moveTo(p.x-p.vx*.05,p.y-p.vy*.05);c.lineTo(p.x,p.y);c.stroke();c.fillStyle=p.col;c.beginPath();c.arc(p.x,p.y,2.6,0,7);c.fill()}
+    if(P.length>260)P.splice(0,P.length-260);
+    set('w3a',eL?fmt(cL/eL*100,0)+'%':'–','bad');set('w3b',eR?fmt(cR/eR*100,0)+'%':'–','good');
+  });
+  set=readout(d,[['w3a','LED enters the fiber','الـ LED يدخل الليف'],['w3b','Laser enters the fiber','الليزر يدخل الليف']]);
+};
+/* 4 LED speed */
+W[4]=d=>{
+  let s;const bits=[1,0,1,1,0,1,0,0],TB=5,TT=40;
+  mkCanvas(d,300,(c,w,h,t)=>{
+    const px=20,pw=w-40,ya=[60,h-70],hh=70;
+    const tau=s.v,N=400,dt=TT/N;let y=0;const out=[];
+    for(let i=0;i<=N;i++){const x=bits[Math.min(7,Math.floor(i*dt/TB))];y+=(x-y)*(1-Math.exp(-dt/tau));out.push(y)}
+    txt(c,'Input current · التيار',px,16,C.muted,11);txt(c,'Light out · الضوء',px,h-130,C.muted,11);
+    c.strokeStyle=C.violet;c.lineWidth=2.5;c.beginPath();for(let i=0;i<=N;i++){const x=px+i/N*pw,yy=ya[0]+hh*.5-bits[Math.min(7,Math.floor(i*dt/TB))]*hh*.5;i?c.lineTo(x,yy):c.moveTo(x,yy);if(i<N&&Math.floor(i*dt/TB)!==Math.floor((i+1)*dt/TB)){c.lineTo(px+(i+1)/N*pw,yy)}}c.stroke();
+    c.fillStyle=rgba(C.hot,.2);c.strokeStyle=C.hot;c.lineWidth=2.5;c.beginPath();c.moveTo(px,ya[1]+hh*.5+20);out.forEach((v,i)=>c.lineTo(px+i/N*pw,h-60-v*hh*.7+0));c.stroke();
+    const cur=((t*6)%TT)/TT;const cx=px+cur*pw;c.strokeStyle=rgba(C.beam,.7);c.lineWidth=1.5;c.beginPath();c.moveTo(cx,10);c.lineTo(cx,h-50);c.stroke();
+    const ci=Math.floor(cur*N);glow(c,cx,h-60-out[ci]*hh*.7,14,C.hot,.9);
+    for(let k=0;k<8;k++)txt(c,bits[k],px+(k+.5)*TB/TT*pw,h-24,C.muted,13,'center');
+  });
+  s=ctl(d,'w4t','Carrier lifetime τ','عمر الحاملات τ',1,10,.25,2.25,'ns');
+  const set=readout(d,[['w4f','f3dB = 1 / 2πτ','نطاق 3 ديسبل'],['w4v','Verdict','الحكم']]);
+  const u=()=>{const f=1000/(2*Math.PI*s.v);set('w4f',fmt(f,1)+' MHz','hot');set('w4v',f<200?'Slow · بطيء':'Fast · سريع',f<200?'bad':'good')};s.on.push(u);u();
+};
+/* 5 lasing */
+W[5]=d=>{
+  const ph=[],beam=[];let last=0,s,spawnAcc=0,electrons=[];
+  for(let i=0;i<70;i++)electrons.push({x:Math.random(),y:Math.random(),p:Math.random()});
+  mkCanvas(d,320,(c,w,h,t)=>{
+    const dt=clamp(t-last,0,.05);last=t;
+    const x0=70,x1=w-90,y0=70,y1=h-60,pump=s.v,TH=40;
+    c.fillStyle=rgba(C.hot,.06);c.fillRect(x0,y0,x1-x0,y1-y0);c.strokeStyle=C.hot;c.strokeRect(x0,y0,x1-x0,y1-y0);
+    c.fillStyle=C.fg;c.fillRect(x0-8,y0-10,8,y1-y0+20);c.fillStyle=C.beam;c.fillRect(x1,y0-10,6,y1-y0+20);
+    txt(c,'Mirror',x0-4,y0-22,C.muted,11,'center');txt(c,'Mirror (partly open)',x1,y0-22,C.muted,11,'center');
+    electrons.forEach(e=>{const up=e.p<pump/100;const ex=x0+8+e.x*(x1-x0-16),ey=y0+8+(up?e.y*.45:.55+e.y*.45)*(y1-y0-16);c.fillStyle=up?C.warn:rgba(C.muted,.55);c.beginPath();c.arc(ex,ey,3,0,7);c.fill()});
+    c.strokeStyle=C.warn;c.lineWidth=3;c.beginPath();c.moveTo(w*.5,h-6);c.lineTo(w*.5,y1+4);c.stroke();txt(c,'Pump · ضخ ▲',w*.5+8,h-16,C.warn,12);
+    spawnAcc+=dt*(pump>TH?(pump-TH)*(1+ph.length*.06):2);
+    while(spawnAcc>=1&&ph.length<110){spawnAcc--;const base=ph.length&&pump>TH?ph[Math.floor(Math.random()*ph.length)]:null;ph.push({x:base?base.x:x0+30+Math.random()*(x1-x0-60),y:base?clamp(base.y+(Math.random()-.5)*46,y0+8,y1-8):y0+10+Math.random()*(y1-y0-20),v:(Math.random()<.5?-1:1)*190})}
+    if(pump<=TH&&ph.length>6&&Math.random()<.3)ph.splice(Math.floor(Math.random()*ph.length),1);
+    let out=0;
+    for(let i=ph.length-1;i>=0;i--){const p=ph[i];p.x+=p.v*dt;if(p.x<x0+4){p.x=x0+4;p.v=Math.abs(p.v)}if(p.x>x1-4){if(Math.random()<.06&&pump>TH){beam.push({x:x1+6,y:p.y,a:1});out++;ph.splice(i,1);continue}p.x=x1-4;p.v=-Math.abs(p.v)}
+      c.fillStyle=C.fg;c.beginPath();c.arc(p.x,p.y,2.4,0,7);c.fill()}
+    for(let i=beam.length-1;i>=0;i--){const b=beam[i];b.x+=300*dt;b.a-=dt*.8;if(b.a<=0){beam.splice(i,1);continue}c.strokeStyle=rgba(C.hot,b.a);c.lineWidth=2;c.beginPath();c.moveTo(b.x-30,(b.y+(y0+y1)/2*2)/3);c.lineTo(b.x,(b.y+(y0+y1)/2*2)/3);c.stroke()}
+    const bl=clamp(beam.length/18,0,1);if(bl>0)glow(c,x1+30,(y0+y1)/2,18+bl*50,C.hot,bl*.9);
+    txt(c,pump>TH?'LASING · ليزر':'light fades · ينطفئ',w-10,y1+34,pump>TH?C.green:C.warn,13,'right');
+  });
+  s=ctl(d,'w5p','Pump (current)','الضخ (التيار)',0,100,1,70,'%');
+  const set=readout(d,[['w5g','Gain','الكسب'],['w5l','Losses (internal + mirror)','الفقد'],['w5s','Result','النتيجة']]);
+  const u=()=>{set('w5g',fmt(s.v,0),s.v>40?'good':'');set('w5l','40');set('w5s',s.v>40?'Gain > loss: beam · شعاع':'Gain < loss: no beam · لا شعاع',s.v>40?'good':'bad')};s.on.push(u);u();
+};
+/* 6 laser types */
+W[6]=d=>{
+  let ty,s;
+  mkCanvas(d,300,(c,w,h,t)=>{
+    const k=ty.v,x0=40,x1=w-90,cy=h/2-10,bh=70,teeth=(a,b)=>{c.fillStyle=C.violet;for(let x=a;x<b;x+=9)c.fillRect(x,cy-bh/2-9,4,9)};
+    if(k==='DFB'){c.fillStyle=rgba(C.hot,.35);c.fillRect(x0,cy-bh/2,x1-x0,bh);c.strokeStyle=C.hot;c.strokeRect(x0,cy-bh/2,x1-x0,bh);teeth(x0+4,x1-4);txt(c,'grating all along · محزّز على الطول',(x0+x1)/2,cy+bh/2+22,C.violet,12,'center');}
+    if(k==='DBR'){c.fillStyle=rgba(C.hot,.35);c.fillRect(x0+90,cy-bh/2,x1-x0-180,bh);c.strokeStyle=C.hot;c.strokeRect(x0+90,cy-bh/2,x1-x0-180,bh);c.fillStyle=rgba(C.beam,.3);c.fillRect(x0,cy-bh/2,90,bh);c.fillRect(x1-90,cy-bh/2,90,bh);teeth(x0+4,x0+88);teeth(x1-86,x1-2);txt(c,'gain · كسب',(x0+x1)/2,cy,C.fg,12,'center');txt(c,'mirror gratings · مرايا محزّزة',(x0+x1)/2,cy+bh/2+22,C.violet,12,'center');}
+    if(k==='VCSEL'){const cx=(x0+x1)/2;for(let i=0;i<7;i++){c.fillStyle=i%2?C.beam:rgba(C.beam,.35);c.fillRect(cx-60,cy+bh/2-6-i*6,120,5)}c.fillStyle=rgba(C.hot,.5);c.fillRect(cx-60,cy+bh/2-60,120,14);for(let i=0;i<5;i++){c.fillStyle=i%2?C.beam:rgba(C.beam,.35);c.fillRect(cx-60,cy+bh/2-80-i*6,120,5)}txt(c,'light leaves the top · الضوء من السطح',cx,cy+bh/2+22,C.violet,12,'center')}
+    const bx=k==='VCSEL'?(x0+x1)/2:x1,by=k==='VCSEL'?cy-bh/2-20:cy;
+    for(let i=0;i<5;i++){const u=((t*.8+i/5)%1);c.fillStyle=rgba(C.hot,1-u);const px=k==='VCSEL'?bx:bx+8+u*(w-bx-14),py=k==='VCSEL'?by-u*(by-8):by;c.beginPath();c.arc(px,py,4,0,7);c.fill()}
+    glow(c,bx,by,26,C.hot,.5+.3*Math.sin(t*5));
+  });
+  ty=tog(d,'w6t',[['DFB','DFB','DFB'],['DBR','DBR','DBR'],['VCSEL','VCSEL','VCSEL']],()=>{});
+  s=ctl(d,'w6l','Grating pitch Λ','خطوة المحزّز Λ',200,280,.5,238.5,'nm');
+  const set=readout(d,[['w6w','λ = 2 n Λ (n = 3.25)','الطول الموجي'],['w6c','Window','النافذة']]);
+  const u=()=>{const l=2*3.25*s.v;set('w6w',fmt(l,1)+' nm','hot');const near=Math.abs(l-1550)<12;set('w6c',near?'1550 nm · ممتاز':l<1400?'near 1310 · قريب':'off window · خارج النافذة',near?'good':'bad')};s.on.push(u);u();
+};
+/* 7 DML vs MZM */
+W[7]=d=>{
+  let m,s;const bits=[1,0,1,1,0,0,1,0];
+  const A=u=>{let a=bits[0];for(let i=1;i<8;i++){const e=u*8-i;const q=clamp(e*4+.5,0,1);a+=(bits[i]-bits[i-1])*q*q*(3-2*q)}return a};
+  mkCanvas(d,320,(c,w,h,t)=>{
+    const px=14,pw=w-28,cy=h/2-20,amp=60,ch=m.v==='DML'?s.v/40:0;
+    for(let i=0;i<8;i++){c.fillStyle=rgba(bits[i]?C.beam:C.muted,.14);c.fillRect(px+i*pw/8,10,pw/8-2,16);txt(c,bits[i],px+(i+.5)*pw/8,18,C.muted,11,'center')}
+    c.strokeStyle=m.v==='DML'?C.hot:C.green;c.lineWidth=2;c.beginPath();
+    for(let x=0;x<=pw;x+=1.5){const u=x/pw,a=.18+.82*A(u),dA=(A(u+.004)-A(u-.004))*60;const phase=x/6+ch*dA*6*1.0+ch*a*8-t*8;const y=cy-a*amp*Math.sin(phase);x?c.lineTo(px+x,y):c.moveTo(px+x,y)}c.stroke();
+    const sw=m.v==='DML'?.12+ch*.55:.04;const sy=h-52;c.fillStyle=C.surface2;c.fillRect(px,sy,pw,26);const g=c.createLinearGradient(px+pw*(.5-sw/2),0,px+pw*(.5+sw/2),0);g.addColorStop(0,rgba(C.hot,0));g.addColorStop(.5,m.v==='DML'?C.hot:C.green);g.addColorStop(1,rgba(C.hot,0));c.fillStyle=g;c.fillRect(px+pw*(.5-sw/2),sy,pw*sw,26);
+    txt(c,'spectrum · الطيف',px,sy-10,C.muted,11);
+  });
+  m=tog(d,'w7m',[['DML','Direct (DML)','مباشر'],['MZM','External (MZM)','خارجي']],()=>s.on.forEach(f=>f(s.v)));
+  s=ctl(d,'w7r','Bit rate','سرعة البتات',1,40,1,20,'Gb/s');
+  const set=readout(d,[['w7c','Colour shift (chirp)','انزياح اللون'],['w7b','Best for','الأنسب']]);
+  const u=()=>{const dm=m.v==='DML';set('w7c',dm?(s.v>20?'Large · كبير':s.v>8?'Medium · متوسط':'Small · صغير'):'Zero · صفر',dm&&s.v>20?'bad':'good');set('w7b',dm?'Short · قصير':'Long haul · بعيد',dm?'':'good')};s.on.push(u);u();
+};
+/* 8 fiber vs li-fi */
+W[8]=d=>{
+  let s;
+  mkCanvas(d,320,(c,w,h,t)=>{
+    const dist=s.v,lf=-10*Math.log10(1e-4/(4*Math.PI*dist*dist)),fl=.5*dist/1000;
+    const y1=h*.27,y2=h*.74,x0=50,x1=w-50;
+    c.fillStyle=rgba(C.beam,.2);c.fillRect(x0,y1-14,x1-x0,28);c.strokeStyle=C.beam;c.strokeRect(x0,y1-14,x1-x0,28);txt(c,'Fiber · ليف',x0,y1-30,C.muted,12);
+    for(let i=0;i<6;i++){const u=(t*.5+i/6)%1;glow(c,lerp(x0,x1,u),y1+Math.sin(u*14+t*3)*8,16,C.hot,1-fl*60)}
+    c.fillStyle=C.hot;c.fillRect(x0-18,y1-12,18,24);c.fillStyle=C.green;c.fillRect(x1,y1-12,18,24);
+    txt(c,'Li-Fi · هواء',x0,y2-70,C.muted,12);
+    const wd=lerp(26,66,clamp(dist/50,0,1));c.fillStyle=rgba(C.hot,.14);c.beginPath();c.moveTo(x0,y2);c.lineTo(x1,y2-wd);c.lineTo(x1,y2+wd);c.closePath();c.fill();
+    for(let i=0;i<9;i++){const u=(t*.4+i/9)%1,k=(i/8-.5)*2;c.fillStyle=rgba(C.hot,(1-u)*.9);c.beginPath();c.arc(lerp(x0,x1,u),y2+k*wd*u,2.6,0,7);c.fill()}
+    c.fillStyle=C.hot;c.fillRect(x0-18,y2-12,18,24);const r=clamp(1/Math.sqrt(dist)*6,2,9);c.fillStyle=C.green;c.fillRect(x1,y2-r,10,r*2);
+    txt(c,'detector 1 cm² · كاشف',x1+4,y2+wd+16,C.green,11,'right');
+    txt(c,fmt(fl,3)+' dB',x1-4,y1+32,C.beam,13,'right');txt(c,fmt(lf,1)+' dB',x1-4,y2-wd-10,C.warn,13,'right');
+  });
+  s=ctl(d,'w8d','Distance','المسافة',1,50,1,10,'m');
+  const set=readout(d,[['w8f','Fiber loss','فقد الليف'],['w8fp','Fiber arrives','يصل بالليف'],['w8l','Li-Fi loss','فقد Li-Fi'],['w8lp','Li-Fi arrives','يصل بالهواء']]);
+  const u=()=>{const lf=-10*Math.log10(1e-4/(4*Math.PI*s.v*s.v)),fl=.5*s.v/1000;set('w8f',fmt(fl,4)+' dB','good');set('w8fp',fmt(Math.pow(10,-fl/10)*100,2)+'%','good');set('w8l',fmt(lf,1)+' dB','bad');set('w8lp',Math.pow(10,-lf/10)*100<.0001?'< 0.0001%':fmt(Math.pow(10,-lf/10)*100,6)+'%','bad')};s.on.push(u);u();
+};
+/* 9 TIR + NA */
+W[9]=d=>{
+  const n1=1.48,n2=1.46,phc=Math.asin(n2/n1)*180/Math.PI;let s;
+  mkCanvas(d,300,(c,w,h,t)=>{
+    const cy=h/2,ch=46,x0=20,x1=w-20;
+    c.fillStyle=rgba(C.violet,.1);c.fillRect(x0,cy-ch-44,x1-x0,44);c.fillRect(x0,cy+ch,x1-x0,44);
+    c.fillStyle=rgba(C.beam,.14);c.fillRect(x0,cy-ch,x1-x0,ch*2);
+    txt(c,'cladding n₂ = 1.460',x0+6,cy-ch-22,C.muted,12);txt(c,'core n₁ = 1.480',x0+6,cy,C.muted,12);
+    const phi=s.v,th=(90-phi)*Math.PI/180,tir=phi>phc,dx=2*ch/Math.tan(th);
+    const path=[[x0,cy+ch*.9]];let x=x0,y=cy+ch*.9,dir=-1,a=1;const segs=[];
+    for(let i=0;i<40&&x<x1;i++){const nx=x+(dir<0?(y-(cy-ch)):((cy+ch)-y))/Math.tan(th);const ex=Math.min(nx,x1),ey=nx>x1?y+dir*(x1-x)*Math.tan(th):(dir<0?cy-ch:cy+ch);segs.push([x,y,ex,ey,a,dir]);if(nx>x1)break;x=nx;y=ey;dir=-dir;if(!tir)a*=.42;if(a<.02)break}
+    segs.forEach(([ax,ay,bx,by,al,dr],i)=>{c.strokeStyle=rgba(C.hot,al);c.lineWidth=3;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+      if(!tir&&i<5&&bx<x1){const ph2=Math.asin(clamp(n1/n2*Math.sin(phi*Math.PI/180),0,1)),ra=Math.PI/2-ph2;c.strokeStyle=rgba(C.warn,al*.8);c.setLineDash([5,4]);c.beginPath();c.moveTo(bx,by);c.lineTo(bx+Math.cos(ra)*50,by+dr*Math.sin(ra)*50);c.stroke();c.setLineDash([])}});
+    if(segs.length){const tot=segs.reduce((q,sg)=>q+Math.hypot(sg[2]-sg[0],sg[3]-sg[1]),0);let u=((t*140)%(tot+1));for(const sg of segs){const L=Math.hypot(sg[2]-sg[0],sg[3]-sg[1]);if(u<=L){const f=u/L;glow(c,lerp(sg[0],sg[2],f),lerp(sg[1],sg[3],f),14,C.hot,.9*sg[4]);break}u-=L}}
+    txt(c,tir?'100% reflected · انعكاس كلي':'leaks out · يتسرّب',x1-6,cy+ch+66,tir?C.green:C.warn,13,'right');
+  });
+  s=ctl(d,'w9a','Angle at the boundary φ','الزاوية عند الحدود φ',60,89,.5,84,'°');
+  const set=readout(d,[['w9c','Critical angle φc','الزاوية الحرجة'],['w9n','NA = √(n₁²−n₂²)','الفتحة العددية'],['w9t','Acceptance θA','زاوية القبول'],['w9s','Light','الضوء']]);
+  const u=()=>{set('w9c',fmt(phc,2)+'°');set('w9n','0.2425','hot');set('w9t','14.03°','hot');set('w9s',s.v>phc?'Trapped · محبوس':'Leaks · يتسرب',s.v>phc?'good':'bad')};s.on.push(u);u();
+};
+
+/* 10 dB and link budget */
+W[10]=d=>{
+  let a,b,cn;
+  mkCanvas(d,300,(c,w,h,t)=>{
+    const px=50,py=22,pw=w-px-14,ph=h-py-40,Y=v=>py+ph*(1-(v+30)/40);
+    const launch=a.v,fl=.2*b.v,cl=.5*cn.v,rx=launch-fl-cl;
+    [[10,'+10'],[0,'0'],[-10,'-10'],[-20,'-20'],[-30,'-30']].forEach(([v,l])=>{c.strokeStyle=rgba(C.line,.8);c.beginPath();c.moveTo(px,Y(v));c.lineTo(px+pw,Y(v));c.stroke();txt(c,l,px-8,Y(v),C.muted,11,'right')});
+    txt(c,'dBm',px-8,py-10,C.muted,11,'right');
+    const bw=pw/4*.6,xs=i=>px+pw/4*(i+.5)-bw/2;
+    const bars=[[0,launch,C.hot,'Launch'],[launch,launch-fl,C.muted,'Fiber'],[launch-fl,launch-fl-cl,C.warn,'Conn.'],[0,rx,rx>=-20?C.green:C.warn,'Received']];
+    bars.forEach(([v0,v1,col,n],i)=>{const y0=i===0||i===3?Y(-30):Y(v0);const y1=Y(v1);const top=Math.min(y0,y1),hh=Math.abs(y1-y0);c.fillStyle=col;c.fillRect(xs(i),top,bw,Math.max(2,hh));txt(c,n,xs(i)+bw/2,py+ph+16,C.fg,12,'center');
+      const lab=i===1?'-'+fmt(fl,1):i===2?'-'+fmt(cl,1):fmt(i?rx:launch,2);txt(c,lab,xs(i)+bw/2,top-9,col,12,'center')});
+    c.setLineDash([6,4]);c.strokeStyle=C.warn;c.lineWidth=2;c.beginPath();c.moveTo(px,Y(-20));c.lineTo(px+pw,Y(-20));c.stroke();c.setLineDash([]);txt(c,'receiver limit −20 dBm',px+pw,Y(-20)-9,C.warn,11,'right');
+  });
+  a=ctl(d,'w10a','Launch power','قدرة الإطلاق',-10,10,.01,3.98,'dBm');
+  b=ctl(d,'w10b','Fiber length (0.2 dB/km)','طول الليف',0,100,1,50,'km');
+  cn=ctl(d,'w10c','Connectors (0.5 dB each)','عدد المقرنات',0,6,1,2,'');
+  const set=readout(d,[['w10l','Total loss','الخسارة الكلية'],['w10r','Received','المستلَم'],['w10u','Received power','بالمايكرو واط'],['w10k','Link','الوصلة'],['w10p','Power left','القدرة المتبقية']]);
+  const u=()=>{const L=.2*b.v+.5*cn.v,rx=a.v-L;set('w10l',fmt(L,1)+' dB');set('w10r',fmt(rx,2)+' dBm','hot');set('w10u',fmt(Math.pow(10,rx/10)*1000,1)+' μW');set('w10k',rx>=-20?'Works · تعمل':'Too weak · ضعيفة',rx>=-20?'good':'bad');set('w10p',fmt(Math.pow(10,-L/10)*100,1)+'%')};[a,b,cn].forEach(x=>x.on.push(u));u();
+};
+/* 11 dispersion */
+W[11]=d=>{
+  let src,L;const SRC={LED:40,FP:2,DFB:.1};
+  mkCanvas(d,300,(c,w,h,t)=>{
+    const dl=SRC[src.v],dT=17*L.v*dl,px=16,pw=w-32,TB=400,tmax=TB*4.5,X=ps=>px+ps/tmax*pw;
+    const gauss=(x,m,s)=>Math.exp(-.5*((x-m)/s)**2);
+    const draw=(y0,sig,col,label,lowlim)=>{const hh=80,amp=lowlim?Math.min(1,25/sig*2.355*.4):1;c.strokeStyle=C.line;c.beginPath();c.moveTo(px,y0);c.lineTo(px+pw,y0);c.stroke();
+      c.beginPath();c.moveTo(px,y0);for(let x=0;x<=pw;x+=2){const ps=x/pw*tmax;let v=0;[1,0,1,1].forEach((b,i)=>{if(b)v+=gauss(ps,TB*(i+.7),sig)});v=Math.min(v*amp,1.5);c.lineTo(px+x,y0-v*hh*.8)}c.lineTo(px+pw,y0);c.fillStyle=rgba(col,.25);c.fill();c.strokeStyle=col;c.lineWidth=2.5;c.stroke();txt(c,label,px,y0-hh-14,C.muted,12)};
+    draw(110,25,C.beam,'Pulses in · النبضات الداخلة',false);
+    const sg=Math.sqrt(25*25+(dT/2.355)**2);draw(260,sg,C.hot,'After the fiber · بعد الليف',true);
+    txt(c,'ΔT = '+fmt(dT,1)+' ps',w-px,16,C.warn,14,'right');
+  });
+  src=tog(d,'w11s',[['LED','LED · 40 nm','LED'],['FP','Fabry-Perot · 2 nm','فابري-بيرو'],['DFB','DFB · 0.1 nm','DFB']],()=>L.on.forEach(f=>f(L.v)),0);
+  L=ctl(d,'w11l','Fiber length (D = 17 ps/nm·km)','طول الليف',1,100,1,25,'km');
+  const set=readout(d,[['w11t','Pulse spreading ΔT','اتساع النبضة'],['w11b','Max speed B ≈ 1/ΔT','أقصى سرعة']]);
+  const u=()=>{const dT=17*L.v*SRC[src.v],B=1e12/dT;set('w11t',dT>=1000?fmt(dT/1000,2)+' ns':fmt(dT,1)+' ps');set('w11b',B>=1e9?fmt(B/1e9,1)+' Gb/s':fmt(B/1e6,1)+' Mb/s',B>=1e9?'good':'bad')};L.on.push(u);u();
+};
+/* 12 Li-Fi lambertian */
+W[12]=d=>{
+  let m,th;const Pt=2,A=1e-4,hgt=2;
+  const calc=()=>{const q=th.v*Math.PI/180,I=(m.v+1)/(2*Math.PI)*Pt*Math.pow(Math.cos(q),m.v),dd=hgt/Math.cos(q),P=I*A*Math.cos(q)/(dd*dd);return{I,P}};
+  mkCanvas(d,320,(c,w,h,t)=>{
+    const cx=w/2,top=36,R=Math.min(w*.4,h*.6),fl=top+R*1.05;
+    c.fillStyle=C.muted;c.fillRect(cx-60,top-14,120,8);c.fillStyle=C.warn;c.fillRect(cx-16,top-8,32,10);
+    c.strokeStyle=C.muted;c.lineWidth=1.5;c.beginPath();c.moveTo(14,fl);c.lineTo(w-14,fl);c.stroke();
+    c.beginPath();for(let i=0;i<=180;i++){const a=(-90+i)*Math.PI/180,r=R*Math.pow(Math.max(0,Math.cos(a)),m.v);const x=cx+r*Math.sin(a),y=top+r*Math.cos(a);i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath();c.fillStyle=rgba(C.hot,.2);c.fill();c.strokeStyle=C.hot;c.lineWidth=3;c.stroke();
+    const q=th.v*Math.PI/180,dx=(fl-top)*Math.tan(q),dxx=clamp(dx,-w/2+20,w/2-20);const px=cx+dxx;
+    c.setLineDash([5,4]);c.strokeStyle=C.beam;c.lineWidth=1.5;c.beginPath();c.moveTo(cx,top);c.lineTo(px,fl);c.stroke();c.setLineDash([]);
+    glow(c,px,fl,18+Math.sin(t*5)*3,C.green,.9);c.fillStyle=C.green;c.fillRect(px-14,fl-3,28,6);
+    txt(c,'detector · كاشف',px,fl+18,C.green,12,'center');txt(c,'LED lamp · مصباح',cx,top-24,C.warn,12,'center');
+  });
+  m=ctl(d,'w12m','Lambertian order m','رتبة لامبرت m',1,6,1,1,'');
+  th=ctl(d,'w12t','Detector angle θ','زاوية الكاشف θ',0,60,1,0,'°');
+  const set=readout(d,[['w12i','Intensity I','الشدة'],['w12p','Received power','القدرة المستلمة'],['w12d','In dBm','بالديسبل ملي واط']]);
+  const u=()=>{const {I,P}=calc();set('w12i',fmt(I,4)+' W/sr');set('w12p',fmt(P*1e6,2)+' μW','hot');set('w12d',fmt(10*Math.log10(P*1000),1)+' dBm')};m.on.push(u);th.on.push(u);u();
+};
+/* 13 eye diagram */
+W[13]=d=>{
+  let er,nz;const N=110,tr=[];const rb=()=>[Math.random()<.5?0:1,Math.random()<.5?0:1,Math.random()<.5?0:1];
+  const gauss=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return (u-2)*1.7};
+  for(let i=0;i<N;i++)tr.push({b:rb(),n:gauss(),j:gauss()});
+  mkCanvas(d,320,(c,w,h,t)=>{
+    const px=40,py=24,pw=w-px-16,ph=h-py-30,re=er.v,lo=1/re;
+    for(let k=0;k<3;k++)tr[Math.floor(Math.random()*N)]={b:rb(),n:gauss(),j:gauss()};
+    const Y=v=>py+ph*(1-(v+.15)/1.45);
+    c.strokeStyle=rgba(C.line,.9);[0,1].forEach(v=>{c.beginPath();c.moveTo(px,Y(v));c.lineTo(px+pw,Y(v));c.stroke()});txt(c,'P1',px-8,Y(1),C.muted,12,'right');txt(c,'P0',px-8,Y(lo),C.muted,12,'right');
+    const lvl=b=>b?1:lo;c.lineWidth=1.6;
+    const sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+    tr.forEach(q=>{c.strokeStyle=rgba(C.beam,.12);c.lineWidth=1.3;c.beginPath();const jt=q.j*nz.v*.18;for(let i=0;i<=60;i++){const u=i/60*2;const v=(u<1?lerp(lvl(q.b[0]),lvl(q.b[1]),sm((u-.25+jt)*2)):lerp(lvl(q.b[1]),lvl(q.b[2]),sm((u-1.25+jt)*2)))+q.n*nz.v*.2;const x=px+u/2*pw,y=Y(v);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()});
+    const open=(1-lo)-6*nz.v*.2/1.0*.5*2;const oy=Math.max(0,open);c.strokeStyle=C.warn;c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(px+pw*.5,Y(lo+(1-lo)/2+oy/2));c.lineTo(px+pw*.5,Y(lo+(1-lo)/2-oy/2));c.stroke();c.setLineDash([]);txt(c,'height',px+pw*.5+8,Y(lo+(1-lo)/2),C.warn,12);
+  });
+  er=ctl(d,'w13e','Extinction ratio P1/P0','نسبة الإخماد',2,20,.5,8,'');
+  nz=ctl(d,'w13n','Noise','الضجيج',0,.4,.01,.08,'',v=>fmt(v*100,0)+'%');
+  const set=readout(d,[['w13p','Power penalty δ','عقوبة القدرة'],['w13o','Eye opening','انفتاح العين'],['w13s','Verdict','الحكم']]);
+  const u=()=>{const re=er.v,pen=10*Math.log10((re+1)/(re-1)),op=clamp(((1-1/re)-6*nz.v*.2*.5*2)/(1-1/re),0,1)*100;set('w13p',fmt(pen,2)+' dB','hot');set('w13o',fmt(op,0)+'%');set('w13s',op>55?'Open eye · عين مفتوحة':op>25?'Narrow · ضيقة':'Closed · مغلقة',op>55?'good':'bad')};er.on.push(u);nz.on.push(u);u();
+};
+
+/* ---------- render ---------- */
+const WHOK={amin:'amin',kut:'kut',abd:'abd'};
+const WHON={amin:['Amin','أمين'],kut:['Kut','كوت'],abd:['Abdullah','عبدالله'],extra:['Extra','إضافي']};
+const PATH=[
+ ['Bits','بتات','0s and 1s','أصفار وآحاد','The data arrives as zeros and ones.','البيانات تصل على شكل أصفار وآحاد.'],
+ ['Driver','القيادة','DC + RF','تيار + إشارة','The driver turns bits into a changing current.','دائرة القيادة تحوّل البتات إلى تيار متغيّر.'],
+ ['Emitter','المصدر','DFB laser','ليزر DFB','The laser turns the current into light.','الليزر يحوّل التيار إلى ضوء.'],
+ ['Coupler','المقرن','Lens + isolator','عدسة وعازل','A lens gathers the light and aims it into the fiber.','العدسة تجمع الضوء وتدخله الليف.'],
+ ['Fiber','الليف','Single-mode','أحادي النمط','The fiber carries the light far away.','الليف ينقل الضوء بعيداً.']];
+(function(){
+  const pn=$('#pathnodes'),pi=$('#pathinfo');
+  PATH.forEach((p,i)=>{const b=document.createElement('button');b.className='node';b.type='button';b.setAttribute('aria-pressed',i===2);
+    b.innerHTML=`<b class="en">${p[0]}</b><b class="ar">${p[1]}</b><em>${p[2]}</em>`;
+    b.onclick=()=>{$$('.node').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');show(i)};pn.appendChild(b)});
+  const show=i=>{pi.innerHTML=`<div class="bi"><span class="en">${PATH[i][4]}</span><span class="ar">${PATH[i][5]}</span></div>`};show(2);
+})();
+const chs=$('#chapters');
+TOPICS.forEach((t,i)=>{
+  const who=t.who&&t.who!=='null'?t.who:'extra';
+  const s=document.createElement('section');s.className='chap';s.id='c'+(i+1);s.dataset.who=who;
+  const nm=WHON[who];
+  s.innerHTML=`<div class="chap-head"><div class="num">${String(i+2).padStart(2,"0")}</div><h2><span class="en">${eq(t.tEn)}</span><span class="ar">${eq(t.tAr)}</span></h2></div>
+  <div class="grid"><div class="gl"></div><div class="side"><div class="cards"></div><div class="key"><span class="lbl">${bi('Key idea','الفكرة الأساسية')}</span><b>${eq(t.keyEn)}</b><span class="ar">${eq(t.keyAr)}</span></div></div></div>`;
+  const cards=$('.cards',s);
+  t.simple.blocks.forEach(b=>{const k=document.createElement('article');k.className='card';
+    k.innerHTML=`<h4 class="en">${eq(b[0])}</h4><p class="en">${eq(b[1])}</p><h5 class="ar">${eq(b[2])}</h5><p class="ar">${eq(b[3])}</p>`;cards.appendChild(k)});
+  const demo=mkDemo($('.gl',s));
+  /* problem */
+  const e=t.ex;const ttl=e.tEn.replace(/^Example · /,''),tar=e.tAr.replace(/^مثال: /,'');
+  const rows=e.syms.map(r=>`<tr><td>${eq(r[0])}</td><td class="en">${eq(r[1])}</td><td class="ar">${eq(r[2])}</td><td>${eq(r[3])}</td></tr>`).join('');
+  const ans=e.ansEn.split('  ·  ').map(x=>`<b>${eq(x)}</b>`).join('');
+  const p=document.createElement('div');p.className='prob';
+  p.innerHTML=`<div class="prob-head"><h3><span class="en">Easy problem · ${eq(ttl)}</span><span class="ar">مسألة سهلة: ${eq(tar)}</span></h3><button class="btn" type="button"><span class="en">Replay steps ↻</span><span class="ar">أعد الخطوات ↻</span></button></div>
+  <div class="given"><span class="lbl">${bi('Given','المعطيات')}</span><span class="en">${eq(e.givenEn)}</span><span class="ar">${eq(e.givenAr)}</span></div>
+  <div><span class="lbl">${bi('Law','القانون')}</span><div class="laws">${e.laws.map(l=>`<span class="law">${eq(l)}</span>`).join('')}</div></div>
+  <div class="tw"><table class="symt"><thead><tr><th>${bi('Symbol','الرمز')}</th><th class="en">Meaning</th><th class="ar">المعنى</th><th>Unit</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="steps">${e.steps.map(st=>`<div class="step"><div><code>${eq(st[0])}</code><span class="bi"><span class="ar">${eq(st[1])}</span></span></div></div>`).join('')}</div>
+  <div class="ans"><span class="lbl" style="color:inherit">${bi('Answer','الجواب')}</span>${ans}<span class="ar">${eq(e.ansAr)}</span></div>`;
+  s.appendChild(p);
+  const btn=$('.btn',p),steps=$$('.step',p),answer=$('.ans',p);
+  btn.onclick=()=>{[...steps,answer].forEach(x=>x.classList.add('hid'));[...steps,answer].forEach((x,k)=>setTimeout(()=>{x.classList.remove('hid');x.classList.add('rise')},350+k*650))};
+  chs.appendChild(s);
+  const lazy=new IntersectionObserver(en=>{if(en[0].isIntersecting){lazy.disconnect();try{W[i](demo)}catch(err){console.error('widget',i,err)}}},{rootMargin:'600px'});lazy.observe(s);
+});
+/* matrix, rules, summary */
+$('#mxt').innerHTML=`<thead><tr><th>${bi('Device','الجهاز')}</th><th>${bi('Linewidth','عرض الطيف')}</th><th>${bi('Max speed','أقصى سرعة')}</th><th>${bi('Best for','الأنسب لـ')}</th></tr></thead><tbody>
+<tr><td><b>LED</b></td><td>&gt; 35 nm</td><td>&lt; 200 Mb/s</td><td>${bi('Short Li-Fi, plastic fiber','ليف بلاستيكي ومسافات قصيرة')}</td></tr>
+<tr><td><b>VCSEL</b></td><td>&lt; 0.5 nm</td><td>25–50 Gb/s</td><td>${bi('Data centers','مراكز البيانات')}</td></tr>
+<tr><td><b>Fabry-Perot</b></td><td>1–3 nm</td><td>&lt; 2.5 Gb/s</td><td>${bi('Campus and metro','الحرم والمدن')}</td></tr>
+<tr class="last"><td><b>DFB + MZM</b></td><td>&lt; 0.01 nm</td><td>40–800 Gb/s</td><td>${bi('Subsea long-haul','الكابلات البحرية الطويلة')}</td></tr></tbody>`;
+$('#rulesbox').innerHTML=[['Match the linewidth to the reach','اجعل عرض الطيف مناسباً للمدى'],['Never pulse directly above 10 Gb/s','لا تضمّن مباشرة فوق 10 جيجابت'],['Hold the laser temperature to ±0.1 °C','ثبّت حرارة الليزر بدقة 0.1 درجة']].map((r,i)=>`<article class="card"><h4 class="en">Rule ${i+1}</h4><p class="en">${r[0]}</p><h5 class="ar">قاعدة ${i+1}</h5><p class="ar">${r[1]}</p></article>`).join('');
+$('#sumbox').innerHTML=TOPICS.map(t=>`<article class="card"><h4 class="en">${eq(t.tEn)}</h4><p class="en">${eq(t.keyEn)}</p><h5 class="ar">${eq(t.tAr)}</h5><p class="ar">${eq(t.keyAr)}</p></article>`).join('');
+$('#sumbox').style.gridTemplateColumns='repeat(auto-fit,minmax(260px,1fr))';
+
+/* ---------- controls ---------- */
+$$('#lang button').forEach(b=>b.onclick=()=>{$$('#lang button').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');document.body.dataset.lang=b.dataset.l;try{localStorage.setItem('otx-lang',b.dataset.l)}catch(e){}});
+try{const l=localStorage.getItem('otx-lang');if(l){document.body.dataset.lang=l;$$('#lang button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.l===l))}}catch(e){}
+document.body.dataset.lang=document.body.dataset.lang||'both';
+$('#theme').onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');r.dataset.theme=cur==='light'?'dark':'light';readC()};
+/* card tilt */
+if(!REDUCED&&matchMedia('(hover:hover)').matches)document.addEventListener('pointermove',e=>{const k=e.target.closest&&e.target.closest('.card');$$('.card').forEach(c=>{if(c!==k&&c.style.transform)c.style.transform=''});if(!k)return;const r=k.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;k.style.transform=`rotateY(${x*8}deg) rotateX(${-y*8}deg) translateZ(6px)`});
+/* reveal */
+const rio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('rise');rio.unobserve(e.target)}}),{threshold:.15});
+$$('.chap-head,.card,.key,.prob').forEach(x=>{const r=x.getBoundingClientRect();if(r.top>innerHeight)rio.observe(x)});
+
+/* ---------- 3D ---------- */
+function glowTex(){const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv)}
+function mk3d(host,fov,z){
+  if(!window.THREE)return null;let R;try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})}catch(e){return null}
+  R.setPixelRatio(Math.min(devicePixelRatio||1,1.75));host.appendChild(R.domElement);
+  const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(fov,1,.1,100);cam.position.set(0,0,z);
+  const o={R,S,cam,vis:true,w:1,h:1};
+  const rs=()=>{const w=host.clientWidth||300,h=host.clientHeight||300;o.w=w;o.h=h;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  new ResizeObserver(rs).observe(host);rs();new IntersectionObserver(e=>o.vis=e[0].isIntersecting).observe(host);return o;
+}
+function hero3d(){
+  const host=$('#hero3d'),o=mk3d(host,45,14);if(!o)return;const {S,cam,R}=o;
+  const g=new THREE.Group();S.add(g);
+  const pts=[];for(let i=0;i<=14;i++){const u=i/14;pts.push(new THREE.Vector3(-9+u*18,Math.sin(u*6.2)*1.7+(u-.5)*1.2,Math.cos(u*5+1)*2.4))}
+  const curve=new THREE.CatmullRomCurve3(pts);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,320,.6,18,false),new THREE.MeshStandardMaterial({color:0x7cc4e6,transparent:true,opacity:.13,roughness:.15,metalness:.2,side:THREE.DoubleSide})));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,320,.13,10,false),new THREE.MeshBasicMaterial({color:0x41d8f7})));
+  const tex=glowTex(),pulses=[];
+  for(let i=0;i<16;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:i%3?0xff8a4c:0xffd166,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));m.scale.setScalar(1.1);g.add(m);pulses.push({m,off:i/16,sp:.045+(i%4)*.006})}
+  const n=500,pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*26;pos[i*3+1]=(Math.random()-.5)*14;pos[i*3+2]=(Math.random()-.5)*14-3}
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const dust=new THREE.Points(pg,new THREE.PointsMaterial({size:.05,color:0x6fa8c8,transparent:true,opacity:.6}));S.add(dust);
+  S.add(new THREE.AmbientLight(0xffffff,.8));const pl=new THREE.PointLight(0x41d8f7,1.6,40);pl.position.set(4,5,8);S.add(pl);
+  let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+  const t0=performance.now();
+  const loop=()=>{requestAnimationFrame(loop);if(!o.vis)return;const t=REDUCED?3:(performance.now()-t0)/1000;
+    const wide=o.w>820;g.position.x=wide?4.2:0;g.position.y=wide?0:2.6;g.scale.setScalar(wide?1:Math.max(.34,o.w/900));
+    g.rotation.y=Math.sin(t*.18)*.35+mx*.35;g.rotation.x=my*.25+.1;dust.rotation.y=t*.01;
+    pulses.forEach(p=>{const u=(t*p.sp+p.off)%1;p.m.position.copy(curve.getPointAt(u));p.m.scale.setScalar(.9+Math.sin(t*5+p.off*20)*.25)});
+    R.render(S,cam)};loop();
+}
+function fiber3d(host){
+  const o=mk3d(host,40,9.5);if(!o){host.innerHTML='<div style="padding:20px;color:var(--muted)">3D needs WebGL</div>';return}
+  const {S,cam,R}=o,g=new THREE.Group();S.add(g);
+  const L=9,cr=.55,cl=1.2;
+  const rot=m=>{m.rotation.z=Math.PI/2;return m};
+  g.add(rot(new THREE.Mesh(new THREE.CylinderGeometry(cr,cr,L,40,1,false),new THREE.MeshStandardMaterial({color:0x41d8f7,transparent:true,opacity:.28,roughness:.2}))));
+  const clad=new THREE.Mesh(new THREE.CylinderGeometry(cl,cl,L,48,1,true,0,Math.PI*1.5),new THREE.MeshStandardMaterial({color:0xb79cff,transparent:true,opacity:.2,side:THREE.DoubleSide,roughness:.3}));g.add(rot(clad));
+  const pts=[];const amp=cr*.85;let x=-L/2,dir=1;const sl=.9;pts.push(new THREE.Vector3(x,-amp*.9,0));
+  while(x<L/2){const nx=Math.min(L/2,x+(2*amp)/sl);const yEnd=dir>0?amp:-amp;pts.push(new THREE.Vector3(nx,yEnd*Math.min(1,(L/2-x)/((2*amp)/sl)*1),0));x=nx;dir=-dir}
+  const path=new THREE.CatmullRomCurve3(pts,false,'catmullrom',0);
+  g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff8a4c})));
+  const tex=glowTex(),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0xff8a4c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.scale.setScalar(1.1);g.add(sp);
+  const sp2=sp.clone();g.add(sp2);
+  S.add(new THREE.AmbientLight(0xffffff,.9));const pl=new THREE.PointLight(0xffffff,1.2,30);pl.position.set(3,4,6);S.add(pl);
+  g.rotation.y=-.5;g.rotation.x=.35;let drag=false,lx=0,ly=0,auto=true;
+  const cv=R.domElement;cv.style.touchAction='pan-y';
+  cv.addEventListener('pointerdown',e=>{drag=true;auto=false;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointerup',()=>{drag=false});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;g.rotation.y+=(e.clientX-lx)*.01;g.rotation.x=clamp(g.rotation.x+(e.clientY-ly)*.01,-1.2,1.2);lx=e.clientX;ly=e.clientY});
+  const t0=performance.now();
+  const loop=()=>{requestAnimationFrame(loop);if(!o.vis)return;const t=REDUCED?1:(performance.now()-t0)/1000;if(auto&&!REDUCED)g.rotation.y=-.5+Math.sin(t*.4)*.6;
+    const u=(t*.12)%1;sp.position.copy(path.getPointAt(u));sp2.position.copy(path.getPointAt((u+.5)%1));R.render(S,cam)};loop();
+}
+try{hero3d()}catch(e){console.error(e)}
+(function(){const c=$('#c10');if(!c)return;const box=document.createElement('div');box.className='demo';box.innerHTML=`<div class="lbl">${bi('3D fiber · drag to rotate','ليف ثلاثي الأبعاد · اسحب للتدوير')}</div><div id="f3d" style="height:260px;border-radius:12px;background:var(--bg2);overflow:hidden"></div>`;$('.gl',c).appendChild(box);let done=false;new IntersectionObserver((e,ob)=>{if(e[0].isIntersecting&&!done){done=true;ob.disconnect();try{fiber3d($('#f3d',box))}catch(err){console.error(err)}}},{rootMargin:'300px'}).observe(box)})();
+
+/* ---------- extra section on page 5: full LED vs laser comparison ---------- */
+(function(){
+  const host=$('#c4');if(!host)return;
+  const s=document.createElement('section');s.className='chap';s.id='c4x';s.dataset.who='kut';
+  const ROWS=[
+   ['Emission','نوع الانبعاث','Spontaneous','عفوي','Stimulated','محفّز'],
+   ['Photons','الفوتونات','Random direction and phase','اتجاه وطور عشوائيان','Identical copies: same energy, phase, direction and polarization','نسخ متطابقة بنفس الطاقة والطور والاتجاه والاستقطاب'],
+   ['Spectral width Δλ','عرض الطيف','30 to 60 nm','من 30 إلى 60 نانومتر','Under 0.1 nm (DFB)','أقل من 0.1 نانومتر (ليزر DFB)'],
+   ['Frequency spread Δν at 1310 nm','اتساع التردد عند 1310','6.99 THz','6.99 تيراهرتز','17.5 GHz','17.5 جيجاهرتز'],
+   ['Coupling into single-mode fiber','الدخول إلى الليف أحادي النمط','Under 5%','أقل من 5 بالمئة','50 to 80%','من 50 إلى 80 بالمئة'],
+   ['Bandwidth','عرض النطاق','Under 200 MHz','أقل من 200 ميغاهرتز','10 to 40+ GHz','من 10 إلى أكثر من 40 جيجاهرتز'],
+   ['Response time','زمن الاستجابة','2 to 5 ns (carrier lifetime)','من 2 إلى 5 نانوثانية (عمر الحاملات)','Under 1 ns','أقل من نانوثانية واحدة'],
+   ['Power coupled into fiber','القدرة الداخلة إلى الليف','Tens of μW (multimode)','عشرات المايكرو واط (متعدد النمط)','Tens of mW; 10 to 15 dB more','عشرات الملي واط، أكثر بـ 10 إلى 15 ديسبل'],
+   ['Over 25 km (D = 17 ps/nm·km)','على 25 كيلومتراً','ΔT = 17 ns, so about 58.8 Mb/s','الاتساع 17 نانوثانية، فالسرعة نحو 58.8 ميغابت','ΔT = 42.5 ps, so about 23.5 Gb/s','الاتساع 42.5 بيكوثانية، فالسرعة نحو 23.5 جيجابت'],
+   ['Drive circuit','دائرة القيادة','Simple: no thermal or optical stabilization','بسيطة: لا تحتاج تثبيت حرارة أو ضوء','Complex: the threshold must follow temperature and aging (APC, TEC)','معقدة: يجب تتبع العتبة مع الحرارة والتقادم (APC وTEC)'],
+   ['Temperature effect on power','تأثير الحرارة على القدرة','Small','صغير','Strong','كبير'],
+   ['Cost','الكلفة','Lowest ($)','الأرخص','Higher ($$ to $$$$)','أعلى (من $$ إلى $$$$)'],
+   ['Typical use','الاستعمال المعتاد','Plastic fiber, cars, short LANs and short Li-Fi','ليف بلاستيكي وسيارات وشبكات قصيرة وLi-Fi','Metro, data centers (VCSEL), long-haul and subsea (DFB + MZM)','المدن ومراكز البيانات (VCSEL) والمسافات الطويلة والبحرية (DFB + MZM)'],
+   ['Verdict','الحكم','Inexpensive, rugged, ideal for short-reach links','رخيص ومتين ومثالي للمسافات القصيرة','The high-capacity workhorse of global telecom networks','العمود الفقري عالي السعة لشبكات الاتصالات العالمية']
+  ];
+  const trs=ROWS.map((r,i)=>`<tr${i===ROWS.length-1?' class="last"':''}><th scope="row">${bi(r[0],r[1])}</th><td>${bi(r[2],r[3])}</td><td>${bi(r[4],r[5])}</td></tr>`).join('');
+  s.innerHTML=`<div class="chap-head"><h2><span class="en">Full comparison: LED vs Laser</span><span class="ar">مقارنة شاملة بين الـ LED والليزر</span></h2></div>
+  <div class="grid"><div class="gl"></div><div class="side">
+    <article class="card"><h4 class="en">Choose an LED when</h4><p class="en">The bit rate is under about 100 to 200 Mb/s, the power into a multimode fiber is tens of μW, and you want a simple, cheap, high-yield source.</p><h5 class="ar">اختر الـ LED عندما</h5><p class="ar">تكون السرعة أقل من نحو 100 إلى 200 ميغابت، والقدرة الداخلة إلى ليف متعدد النمط عشرات المايكرو واط، وتريد مصدراً بسيطاً ورخيصاً.</p></article>
+    <article class="card"><h4 class="en">Choose a laser when</h4><p class="en">You need more than about 200 MHz, less dispersion, or more power for longer distances. Expect a more complex, costlier circuit.</p><h5 class="ar">اختر الليزر عندما</h5><p class="ar">تحتاج أكثر من نحو 200 ميغاهرتز، أو تشتتاً أقل، أو قدرة أكبر لمسافات أطول. وتقبل دائرة أعقد وكلفة أعلى.</p></article>
+    <article class="card"><h4 class="en">The price of a laser</h4><p class="en">Its output depends strongly on temperature, so it needs a thermoelectric cooler (TEC) or a circuit that tracks the threshold current.</p><h5 class="ar">ثمن الليزر</h5><p class="ar">قدرته تتأثر كثيراً بالحرارة، فيحتاج مبرّداً (TEC) أو دائرة تتابع تيار العتبة.</p></article>
+    <div class="key"><span class="lbl">${bi('Key idea','الفكرة الأساسية')}</span><b>Narrow + fast + powerful = laser</b><span class="ar">ضيق وسريع وقوي = ليزر</span></div>
+  </div></div>
+  <div class="prob"><div class="prob-head"><h3><span class="en">Side by side</span><span class="ar">مقارنة جنباً إلى جنب</span></h3></div>
+  <div class="tw"><table class="mx" style="min-width:640px"><thead><tr><th>${bi('Property','الخاصية')}</th><th style="color:var(--warn)">LED</th><th style="color:var(--beam)">${bi('Laser diode','الليزر')}</th></tr></thead><tbody>${trs}</tbody></table></div>
+  <span class="lbl">${bi('Sources: course slides 5, 6, 7 and 16; Keiser (2021), Ch. 4 and 8','المصادر: شرائح المقرر 5 و6 و7 و16، وكايزر (2021) الفصلان 4 و8')}</span></div>`;
+  host.after(s);
+  const demo=mkDemo($('.gl',s));
+  const LED=()=>C.warn,LAS=()=>C.beam;
+  const gs=(x,m,sg)=>Math.exp(-.5*((x-m)/sg)**2);
+  let m,rd;
+  const tiles=a=>{rd.innerHTML=a.map(([en,ar,v,cls])=>`<div class="tile ${cls||''}"><span class="lbl">${bi(en,ar)}</span><b>${v}</b></div>`).join('')};
+  const leg=(c,w)=>{c.fillStyle=LED();c.fillRect(14,12,12,12);txt(c,'LED',32,18,C.fg,12);c.fillStyle=LAS();c.fillRect(80,12,12,12);txt(c,'Laser · ليزر',98,18,C.fg,12)};
+  const bar=(c,x,y,wv,hh,col,label,val)=>{c.fillStyle=col;c.fillRect(x,y,wv,hh);txt(c,label,x,y-9,C.muted,11);txt(c,val,x+wv+8,y+hh/2,col,13)};
+  const draws={
+   spectrum:(c,w,h,t)=>{const px=40,py=44,pw=w-px-16,ph=h-py-46,X=l=>px+(l-1250)/120*pw,Y=a=>py+ph*(1-a);
+     axes(c,px,py,px+pw,py+ph,C.muted);[1250,1280,1310,1340,1370].forEach(l=>txt(c,l,X(l),py+ph+14,C.muted,11,'center'));txt(c,'nm',px+pw,py+ph+30,C.muted,11,'right');
+     c.fillStyle=rgba(LED(),.25);c.strokeStyle=LED();c.lineWidth=2.5;c.beginPath();c.moveTo(X(1250),Y(0));for(let l=1250;l<=1370;l+=1){const a=.38*gs(l,1310,17)*(1+.03*Math.sin(t*6+l));c.lineTo(X(l),Y(a))}c.lineTo(X(1370),Y(0));c.closePath();c.fill();c.stroke();
+     const lx=X(1310),lh=ph*(.95+.04*Math.sin(t*9));c.fillStyle=LAS();c.fillRect(lx-1.5,py+ph-lh,3,lh);glow(c,lx,py+ph-lh,18,LAS(),.8);
+     c.strokeStyle=LED();c.lineWidth=1.5;c.beginPath();c.moveTo(X(1310-20),Y(.2));c.lineTo(X(1310+20),Y(.2));c.stroke();txt(c,'Δλ ≈ 40 nm',X(1310)+24,Y(.2)+0,LED(),12);
+     txt(c,'Δλ ≈ 0.1 nm',lx+10,py+10,LAS(),12);leg(c,w)},
+   beam:(c,w,h,t)=>{const half=h/2-6,cy=[half/2+10,half+half/2+14],fx=w*.5;
+     [0,1].forEach(k=>{c.fillStyle=rgba(C.surface2,.8);c.fillRect(8,k*(half+8)+8,w*.58,half)});
+     glow(c,40,cy[0],20,LED(),.8);glow(c,40,cy[1],20,LAS(),.8);
+     c.fillStyle=rgba(LED(),.18);c.beginPath();c.moveTo(48,cy[0]);for(let a=-80;a<=80;a+=5){const r=fx-48,q=a*Math.PI/180;c.lineTo(48+Math.cos(q)*r*.9,cy[0]+Math.sin(q)*half*.5*1.0)}c.closePath();c.fill();
+     for(let i=0;i<7;i++){const q=(i-3)*.2;c.strokeStyle=rgba(LED(),.5);c.lineWidth=1.5;c.beginPath();c.moveTo(48,cy[0]);c.lineTo(fx,cy[0]+Math.tan(q)*(fx-48));c.stroke()}
+     c.fillStyle=rgba(LAS(),.25);c.fillRect(48,cy[1]-5,fx-48,10);c.strokeStyle=LAS();c.lineWidth=2.5;c.beginPath();c.moveTo(48,cy[1]);c.lineTo(fx,cy[1]);c.stroke();
+     [0,1].forEach(k=>{c.fillStyle=C.line;c.fillRect(fx,k*(half+8)+8,8,cy[k]-12-(k*(half+8)+8));c.fillRect(fx,cy[k]+12,8,(k*(half+8)+8+half)-(cy[k]+12));c.fillStyle=rgba(C.violet,.6);c.fillRect(fx,cy[k]-12,8,24)});
+     txt(c,'fiber core · قلب الليف',fx+8,h-8,C.violet,11,'right');
+     const bx=w*.62,bw=w*.34;const p=clamp((t%4)/1.2,0,1);
+     txt(c,'Coupling · الدخول إلى الليف',bx,14,C.muted,12);
+     c.fillStyle=C.surface2;c.fillRect(bx,40,bw,22);c.fillRect(bx,100,bw,22);
+     c.fillStyle=LED();c.fillRect(bx,40,bw*.05*p,22);txt(c,'< 5%',bx+bw,30,LED(),13,'right');
+     c.fillStyle=rgba(LAS(),.45);c.fillRect(bx+bw*.5,100,bw*.3*p,22);c.fillStyle=LAS();c.fillRect(bx,100,bw*.5*p,22);txt(c,'50 to 80%',bx+bw,90,LAS(),13,'right');
+     txt(c,'LED',bx,30,LED(),12);txt(c,'Laser',bx,90,LAS(),12);
+     txt(c,'0%',bx,140,C.muted,10);txt(c,'100%',bx+bw,140,C.muted,10,'right')},
+   speed:(c,w,h,t)=>{const px=44,py=56,pw=w-px-16,ph=h*.5-py,Y=a=>py+ph*(1-a),X=n=>px+n/10*pw;
+     axes(c,px,py,px+pw,py+ph,C.muted);txt(c,'0',px,py+ph+12,C.muted,10,'center');[2,4,6,8,10].forEach(n=>txt(c,n,X(n),py+ph+12,C.muted,10,'center'));txt(c,'ns',px+pw,py+ph+26,C.muted,10,'right');
+     const cyc=(t*1.2)%1,tm=cyc*10;
+     [[2.25,LED()],[.3,LAS()]].forEach(([tau,col])=>{c.strokeStyle=col;c.lineWidth=3;c.beginPath();for(let n=0;n<=10;n+=.05){const v=1-Math.exp(-n/tau);n?c.lineTo(X(n),Y(v)):c.moveTo(X(n),Y(v))}c.stroke();const v=1-Math.exp(-tm/tau);glow(c,X(tm),Y(v),10,col,.9)});
+     c.strokeStyle=rgba(C.fg,.2);c.setLineDash([3,4]);c.beginPath();c.moveTo(X(tm),py);c.lineTo(X(tm),py+ph);c.stroke();c.setLineDash([]);
+     txt(c,'Light rise after current steps on · ارتفاع الضوء',px,42,C.muted,11);leg(c,w);
+     const by=h*.62,L=v=>px+Math.log10(v/1e8)/Math.log10(1e11/1e8)*pw;txt(c,'Bandwidth · عرض النطاق (log)',px,by-12,C.muted,11);
+     c.fillStyle=C.surface2;c.fillRect(px,by,pw,18);c.fillRect(px,by+34,pw,18);
+     c.fillStyle=LED();c.fillRect(px,by,Math.max(4,L(2e8)-px),18);txt(c,'< 200 MHz',L(2e8)+8,by+9,LED(),12);
+     c.fillStyle=rgba(LAS(),.4);c.fillRect(L(1e10),by+34,L(4e10)-L(1e10),18);c.fillStyle=LAS();c.fillRect(px,by+34,L(1e10)-px,18);txt(c,'10 to 40+ GHz',L(4e10)+8,by+43,LAS(),12)},
+   power:(c,w,h,t)=>{const px=24,pw=w-px-24,L=v=>px+Math.log10(v/1)/5*pw,p=clamp((t%5)/1.4,0,1);
+     txt(c,'Power coupled into fiber · القدرة الداخلة (μW, log)',px,18,C.muted,12);
+     c.strokeStyle=rgba(C.line,.9);[1,10,100,1e3,1e4,1e5].forEach(v=>{c.beginPath();c.moveTo(L(v),34);c.lineTo(L(v),h-42);c.stroke();txt(c,v>=1e3?(v/1e3)+' mW':v+' μW',L(v),h-26,C.muted,10,'center')});
+     const bar2=(y,col,v0,v1,lab)=>{c.fillStyle=rgba(col,.3);c.fillRect(L(v0),y,(L(v1)-L(v0))*p,34);c.fillStyle=col;c.fillRect(px,y+12,(L(v0)-px)*p,10);txt(c,lab,w-16,y-8,col,13,'right')};
+     bar2(70,LED(),15,40,'15 to 40 μW');bar2(150,LAS(),1e4,3e4,'tens of mW');
+     txt(c,'LED',px,62,LED(),12);txt(c,'Laser',px,142,LAS(),12);
+     txt(c,'Laser couples 10 to 15 dB more power · أكثر بـ 10 إلى 15 ديسبل',w/2,h-8,C.warn,12,'center')},
+   disp:(c,w,h,t)=>{
+     const px=14,pw=w-28,N=4,bits=[1,0,1,1],TB=1,tmax=N,X=u=>px+u/tmax*pw,nar=w<520,fs=nar?10:11;
+     const cyc=(t/7)%1,ph=cyc<.78?cyc/.78:1,ez=ph*ph*(3-2*ph),km=Math.round(25*ez);
+     const top=26,bot=h-46,lh=(bot-top)/3,hh=lh-40;
+     const lanes=[
+      {y:top,col:C.fg,lab:'Sent · المرسل',sg0:.12,sg1:.12,info:''},
+      {y:top+lh,col:LED(),lab:'LED',sg0:.12,sg1:1.25,info:'ΔT = 17 ns · B ≈ 58.8 Mb/s'},
+      {y:top+2*lh,col:LAS(),lab:'DFB laser',sg0:.12,sg1:.2,info:'ΔT = 42.5 ps · B ≈ 23.5 Gb/s'}];
+     /* slot shading + separators */
+     for(let i=0;i<N;i++){if(i%2===0){c.fillStyle=rgba(C.fg,.04);c.fillRect(X(i),top-6,pw/N,bot-top+8)}}
+     c.strokeStyle=rgba(C.muted,.25);c.lineWidth=1;c.setLineDash([2,4]);
+     for(let i=0;i<=N;i++){c.beginPath();c.moveTo(X(i),top-6);c.lineTo(X(i),bot+2);c.stroke()}c.setLineDash([]);
+     for(let i=0;i<N;i++)txt(c,String(bits[i]),X(i+.5),h-32,bits[i]?C.fg:C.muted,13,'center');
+     txt(c,'Bits',px,h-32,C.muted,fs-1);
+     txt(c,'z = '+km+' km',px+pw,12,C.beam,fs+2,'right');
+     lanes.forEach((L,li)=>{
+      const sg=lerp(L.sg0,L.sg1,ez),base=L.y+lh-12,amp=L.sg0/sg;
+      const val=u=>{let v=0;bits.forEach((b,i)=>{if(b)v+=gs(u,i+.5,sg)});return v*amp};
+      let mx=0;for(let x=0;x<=pw;x+=2)mx=Math.max(mx,val(x/pw*tmax));
+      const sc=hh/Math.max(mx,.001);
+      /* baseline */
+      c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(px,base);c.lineTo(px+pw,base);c.stroke();
+      /* individual pulses (dashed) for the LED lane */
+      if(li===1&&ez>.05){c.setLineDash([3,3]);c.strokeStyle=rgba(L.col,.55);c.lineWidth=1.2;
+        bits.forEach((b,i)=>{if(!b)return;c.beginPath();for(let x=0;x<=pw;x+=3){const u=x/pw*tmax,v=gs(u,i+.5,sg)*amp*sc;x?c.lineTo(px+x,base-v):c.moveTo(px+x,base-v)}c.stroke()});c.setLineDash([])}
+      /* summed waveform */
+      c.beginPath();c.moveTo(px,base);for(let x=0;x<=pw;x+=2)c.lineTo(px+x,base-val(x/pw*tmax)*sc);c.lineTo(px+pw,base);c.closePath();
+      c.fillStyle=rgba(L.col,.22);c.fill();c.strokeStyle=L.col;c.lineWidth=2.2;c.stroke();
+      /* decision threshold + sample dots */
+      const ones=bits.map((b,i)=>b?val(i+.5):null).filter(v=>v!==null),thr=Math.min(...ones)*.5;
+      if(li>0){const ty=base-thr*sc;c.strokeStyle=rgba(C.hot,.8);c.lineWidth=1.2;c.setLineDash([5,4]);c.beginPath();c.moveTo(px,ty);c.lineTo(px+pw,ty);c.stroke();c.setLineDash([])}
+      let bad=0;
+      bits.forEach((b,i)=>{const v=val(i+.5),read=v>thr?1:0,ok=li===0||read===b;if(!ok)bad++;
+        if(li>0&&ph>.55){const yy=base-v*sc;c.fillStyle=ok?C.green:C.hot;c.beginPath();c.arc(X(i+.5),yy,5,0,7);c.fill();
+          c.fillStyle=C.bg;c.beginPath();c.arc(X(i+.5),yy,2,0,7);c.fill();
+          if(!ok)txt(c,'0 → 1 ✗',X(i+.5),Math.max(L.y+8,yy-14),C.hot,fs,'center')}});
+      /* lane header */
+      txt(c,L.lab,px+4,L.y+8,L.col,fs+1);
+      if(L.info)txt(c,L.info,px+pw-4,L.y+8,L.col,fs,'right');
+      if(li>0&&ph>.8){const t1=bad?(nar?'errors ✗':'bits merge: errors ✗'):(nar?'clean ✓':'bits stay separate ✓');
+        txt(c,t1,px+pw-4,L.y+22,bad?C.hot:C.green,fs,'right')}
+      if(li>0)txt(c,'threshold',px+4,base-thr*sc-8,rgba(C.hot,.9),fs-1);
+     });
+     txt(c,nar?'Schematic · رسم تخطيطي':'Schematic: widths compressed, heights normalised · رسم تخطيطي',px,h-10,C.muted,fs-1);
+   }
+  };
+  const INFO={
+   spectrum:[['Linewidth Δλ','عرض الطيف','40 nm vs 0.1 nm'],['Frequency spread','اتساع التردد','6.99 THz vs 17.5 GHz'],['Purer by','أنقى بـ','400 ×','good']],
+   beam:[['LED enters the fiber','الـ LED يدخل','under 5%','bad'],['Laser enters the fiber','الليزر يدخل','50 to 80%','good'],['Reason','السبب','Wide vs narrow beam']],
+   speed:[['LED carrier lifetime','عمر حاملات LED','2 to 5 ns'],['LED bandwidth','نطاق LED','under 200 MHz','bad'],['Laser bandwidth','نطاق الليزر','10 to 40+ GHz','good']],
+   power:[['LED, multimode fiber','LED','15 to 40 μW','bad'],['Laser, tens of mW','الليزر','10 to 15 dB more','good'],['Meaning','المعنى','Longer repeaterless reach']],
+   disp:[['LED spreading','اتساع LED','17 ns'],['DFB spreading','اتساع DFB','42.5 ps','good'],['DFB spreads less by','أقل بـ','400 ×','good']]
+  };
+  const box=document.createElement('div');demo.appendChild(box);
+  mkCanvas(demo,380,(c,w,h,t)=>{(draws[m.v]||draws.spectrum)(c,w,h,t)});
+  m=tog(demo,'c4xm',[['spectrum','Spectrum','الطيف'],['beam','Beam','الشعاع'],['speed','Speed','السرعة'],['power','Power','القدرة'],['disp','Dispersion','التشتت']],k=>tiles(INFO[k]));
+  rd=document.createElement('div');rd.className='read';demo.appendChild(rd);tiles(INFO.spectrum);
+  demo.insertBefore(m.el||demo.querySelector('#c4xm'),demo.querySelector('canvas'));
+})();
+
+/* ---------- merge: RF-vs-light simple cards move to page 2; old page 3 removed ---------- */
+(function(){
+  const t=TOPICS[1],c1=$('#c1'),c2=$('#c2');if(!t||!c1||!c2)return;
+  const s=document.createElement('section');s.className='chap';s.id='c2x';
+  s.innerHTML=`<div class="chap-head"><h2><span class="en">${eq(t.simple.tEn)}</span><span class="ar">${eq(t.simple.tAr)}</span></h2></div><div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"></div>`;
+  const cards=s.querySelector('.cards');
+  t.simple.blocks.forEach(b=>{const k=document.createElement('article');k.className='card';
+    k.innerHTML=`<h4 class="en">${eq(b[0])}</h4><p class="en">${eq(b[1])}</p><h5 class="ar">${eq(b[2])}</h5><p class="ar">${eq(b[3])}</p>`;cards.appendChild(k)});
+  c1.after(s);c2.remove();
+  [...document.querySelectorAll('#chapters .chap[id^="c"]')].filter(x=>/^c\d+$/.test(x.id)).forEach((x,k)=>{const n=x.querySelector('.num');if(n)n.textContent=String(k+2).padStart(2,'0')});
+})();
+
+/* ---------- page 3 addition: the four TX stations, explained ---------- */
+(function(){
+  const host=$('#c3');if(!host)return;
+  const oc=host.querySelector('.side .cards');if(oc)oc.remove();
+  const st=document.createElement('style');st.textContent=`
+  #c3x .stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px;margin-top:18px}
+  #c3x .st{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:16px;padding:14px 16px;display:grid;gap:10px;min-width:0;align-content:start}
+  #c3x .st-h{display:flex;gap:10px;align-items:center}
+  #c3x .st-h .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--f-mono);color:var(--bg);background:var(--c)}
+  #c3x .st-h h4{margin:0;font:700 1.05rem/1.25 var(--f-disp)}
+  #c3x .st-h h4 .ar{font-family:var(--f-ar);font-size:.98rem;color:var(--warn)}
+  #c3x h2 span,#c3x h3 span,#c3x h4 span{display:block}
+  #c3x dl{margin:0;display:grid;gap:9px}
+  #c3x dl>div{display:grid;gap:2px;min-width:0}
+  #c3x dt{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+  #c3x dd{margin:0;font-size:14.5px;line-height:1.55}
+  #c3x dd .ar{font-family:var(--f-ar);color:var(--fg)}
+  #c3x .say dd{border-inline-start:3px solid var(--c);padding-inline-start:10px;font-style:italic}
+  #c3x .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin-top:12px}
+  #c3x .pt{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  #c3x .pt li{background:var(--surface2);border-radius:12px;padding:9px 12px;min-width:0;font-size:14.5px;line-height:1.5}
+  #c3x .qa{display:grid;gap:8px}
+  #c3x .qa details{background:var(--surface2);border-radius:12px;padding:9px 12px}
+  #c3x .qa summary{cursor:pointer;font-weight:600;font-size:14.5px}
+  #c3x .qa p{margin:8px 0 0;font-size:14.5px;line-height:1.55}
+  #c3x .stp{counter-reset:s;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  #c3x .stp li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.55;min-width:0}
+  #c3x .stp li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--beam);color:var(--bg);display:grid;place-items:center;font:700 12px var(--f-mono)}
+  #c3x .stp li>span{min-width:0}`;
+  document.head.appendChild(st);
+
+  const S=[
+   {k:'buffer',n:1,col:'--violet',en:'50-Ω buffer',ar:'المخزن 50 أوم',
+    what:['It matches the line: the circuit sees 50 Ω, the same as the cable.','يطابق الخط، يعني يخلّي مقاومة الدائرة 50 أوم مثل الكيبل.'],
+    why:['If the impedance does not match, part of the signal bounces back and distorts the bits.','إذا ما تطابقت المقاومة، الإشارة ترجع وترتد ويصير تشوّه.'],
+    like:['Shouting in an empty room: you hear an echo. The buffer removes the echo.','مثل تصيح بغرفة فارغة يرجعلك الصدى. المخزن يمنع هذا الصدى.'],
+    say:['"The buffer stops the signal coming back, so it reaches the laser clean."','"المخزن يمنع الإشارة ترجع، حتى توصل نظيفة للليزر."']},
+   {k:'driver',n:2,col:'--beam',en:'Driver circuit',ar:'دائرة القيادة',
+    what:['It gives the laser two currents: a steady bias near threshold, and the signal current added on top.','تعطي الليزر تيارين: تيار ثابت قريب من العتبة اسمه الانحياز، وتيار الإشارة تضيفه فوقه.'],
+    why:['Bigger current means 1 (more light), smaller means 0 (less light). The bias keeps the laser "warm" so it reacts fast.','تيار أكبر يعني 1 وضوء أقوى، وتيار أصغر يعني 0 وضوء أضعف. الانحياز يخلّي الليزر جاهز فيستجيب بسرعة.'],
+    like:['A car idling in first gear: it launches quickly when you press the pedal.','مثل السيارة تخليها شغّالة بالسرعة الأولى، تنطلق بسرعة إذا دعست البنزين.'],
+    say:['"The driver turns our 0s and 1s into current steps for the laser."','"دائرة القيادة تحوّل الأصفار والوحدات إلى تيار يشغّل الليزر."']},
+   {k:'apc',n:3,col:'--green',en:'APC (power control)',ar:'APC: التحكم بالقدرة',
+    what:['A small rear photodiode measures the laser brightness and the circuit corrects the current.','ثنائي ضوئي صغير بالخلف يقيس سطوع الليزر، والدائرة تصحّح التيار.'],
+    why:['Lasers age and weaken over time. Without APC the light slowly drops.','الليزر مع الزمن يكبر ويضعف، يعني يتقادم. بدون APC ينزل السطوع شوية شوية.'],
+    like:['A driver watching the fuel gauge and adjusting as needed.','مثل السائق اللي يطالع عداد البنزين ويعدّل حسب الحاجة.'],
+    say:['"APC keeps the laser output the same even when the laser gets old."','"APC تخلي الليزر يعطي نفس الضوء حتى لو صار قديم."']},
+   {k:'tec',n:4,col:'--warn',en:'TEC (cooler)',ar:'TEC: المبرّد',
+    what:['It holds the laser temperature fixed.','يثبّت درجة حرارة الليزر.'],
+    why:['The laser colour (wavelength) moves 0.1 nm per degree. A moving colour changes dispersion and distorts the signal.','لون الليزر يتغيّر 0.1 نانومتر مع كل درجة. اللون يتحرك ويتغيّر التشتت والإشارة تتشوّه.'],
+    like:['The air conditioner at home: it keeps the temperature steady.','مثل المكيّف بالبيت، يخلّي الحرارة ثابتة.'],
+    say:['"Steady heat means steady colour, and steady colour means a clean signal."','"حرارة ثابتة تعني لوناً ثابتاً، ولون ثابت يعني إشارة نظيفة."']}
+  ];
+  const card=x=>`<article class="st" style="--c:var(${x.col})"><div class="st-h"><span class="n">${x.n}</span><h4><span class="en">${eq(x.en)}</span><span class="ar">${eq(x.ar)}</span></h4></div><dl>
+   <div><dt>${bi('What it does','شنو شغلته')}</dt><dd>${bi(x.what[0],x.what[1])}</dd></div>
+   <div><dt>${bi('Why we need it','ليش نحتاجه')}</dt><dd>${bi(x.why[0],x.why[1])}</dd></div>
+   <div><dt>${bi('Think of it as','تشبيه')}</dt><dd>${bi(x.like[0],x.like[1])}</dd></div>
+   <div class="say"><dt>${bi('Say it','جملة للشرح')}</dt><dd>${bi(x.say[0],x.say[1])}</dd></div></dl></article>`;
+  const QA=[
+   ['Why do we need the TEC?','ليش نحتاج TEC؟','Because the colour moves 0.1 nm per degree, which affects dispersion and the wavelength channel we use.','لأن اللون يتحرك 0.1 نانومتر لكل درجة، وهذا يؤثر على التشتت وعلى القناة اللي نستخدمها.'],
+   ['APC or TEC: what is the difference?','شنو الفرق بين APC وTEC؟','APC holds the power steady. TEC holds the temperature (and so the colour) steady.','APC يثبّت القدرة، وTEC يثبّت الحرارة واللون.'],
+   ['Why keep the bias near threshold?','ليش نخلي الانحياز قريب من العتبة؟','So the laser reacts fast: it never starts from zero light.','حتى الليزر يستجيب بسرعة، لأنه ما يبدأ من الصفر.']
+  ];
+  const STEPS=[
+   ['Ask: why not connect the signal straight to the laser? Because the laser is sensitive and needs four stations.','ابدأ بسؤال: ليش ما نوصّل الإشارة مباشرة للليزر؟ لأن الليزر حسّاس ويحتاج أربع محطات.'],
+   ['Go through the stations in order, one sentence and one analogy each: echo, 0 and 1, brightness, temperature.','اعرض المحطات بالترتيب، لكل وحدة جملة وتشبيه: الصدى، الصفر والواحد، السطوع، الحرارة.'],
+   ['Move the P–I curve: no light below threshold, more light with current above it.','حرّك منحنى P–I: تحت العتبة ما كو ضوء، وفوقها الضوء يزيد مع التيار.'],
+   ['Solve the problem: subtract, multiply, answer 10 mW.','احلّ المسألة: اطرح ثم اضرب، والجواب 10 mW.'],
+   ['Close: four units keep the laser steady: no echo, no ageing, no heat drift.','اختم: أربع وحدات تخلي الليزر ثابت: ما كو صدى، وما كو تقادم، وما كو تأثر بالحرارة.']
+  ];
+  const s=document.createElement('section');s.className='chap';s.id='c3x';
+  s.innerHTML=`<div class="chap-head"><h2><span class="en">The four stations, step by step</span><span class="ar">المحطات الأربع خطوة بخطوة</span></h2></div>
+  <div class="gl"></div>
+  <div class="stg">${S.map(card).join('')}</div>
+  <div class="two">
+   <div class="prob" style="margin:0"><div class="prob-head"><h3><span class="en">Reading the P–I curve</span><span class="ar">كيف نقرأ منحنى P–I</span></h3></div>
+    <ul class="pt">
+     <li>${bi('Below threshold: almost no light.','تحت العتبة: ما يطلع ضوء تقريباً.')}</li>
+     <li>${bi('Above threshold: power rises in a straight line with current.','فوق العتبة: القدرة تزداد بخط مستقيم مع التيار.')}</li>
+     <li>${bi('Only the current above threshold makes light: the first 18 mA only prepare the laser, the other 40 mA make the 10 mW.','فقط التيار اللي فوق العتبة يصنع ضوءاً: أول 18 ملي أمبير تجهّز الليزر بس، والباقي 40 يطلّع 10 ملي واط.')}</li>
+    </ul>
+    <div class="key"><span class="lbl">${bi('Law','القانون')}</span><b>P = S (I − I<sub>th</sub>)</b></div></div>
+  </div>`;
+  host.after(s);
+
+  const demo=mkDemo($('.gl',s));
+  const INFO={
+   all:[['Buffer','المخزن','50 Ω'],['Driver','القيادة','I_bias + I_sig'],['APC','APC','P = constant'],['TEC','TEC','0.1 nm / °C']],
+   buffer:[['Impedance','المقاومة','50 Ω'],['Prevents','يمنع','Reflection'],['Result','النتيجة','Clean signal','good']],
+   driver:[['Bias','الانحياز','≈ I_th'],['Bit 1','البت 1','more current','hot'],['Bit 0','البت 0','less current']],
+   apc:[['Sensor','المجس','Rear photodiode'],['Fixes','يعالج','Ageing drift'],['Result','النتيجة','Power steady','good']],
+   tec:[['Colour shift','انزياح اللون','0.1 nm / °C'],['Holds','يثبّت','Temperature'],['Result','النتيجة','Colour steady','good']]
+  };
+  let m,sel='all';const rd=document.createElement('div');rd.className='read';
+  const tiles=k=>{rd.innerHTML=INFO[k].map(([en,ar,v,cls])=>`<div class="tile ${cls||''}"><span class="lbl">${bi(en,ar)}</span><b>${v}</b></div>`).join('')};
+  const bits=[1,0,1,1,0,1,0,0];
+  const box=(c,x,y,w,h,col,a,l1,l2,num)=>{
+    c.globalAlpha=a;c.fillStyle=C.surface;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,10);c.fill();c.stroke();
+    c.fillStyle=rgba(col,.14);c.fill();
+    txt(c,l1,x,y-(l2?7:0),C.fg,w<80?11:13,'center');if(l2)txt(c,l2,x,y+9,col,w<80?10:11,'center');
+    if(num){c.fillStyle=col;c.beginPath();c.arc(x-w/2+2,y-h/2+2,10,0,7);c.fill();txt(c,String(num),x-w/2+2,y-h/2+3,C.bg,11,'center')}
+    c.globalAlpha=1};
+  const arrow=(c,x1,y1,x2,y2,col,a)=>{c.globalAlpha=a;c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const an=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-8*Math.cos(an-.5),y2-8*Math.sin(an-.5));c.lineTo(x2-8*Math.cos(an+.5),y2-8*Math.sin(an+.5));c.fill();c.globalAlpha=1};
+  mkCanvas(demo,300,(c,w,h,t)=>{
+    const nar=w<520,bw=nar?w*.19:Math.min(124,w*.17),bh=nar?52:60,cy=h*.5;
+    const bx=w*.19,dx=w*.46,lx=w*.74,py=h*.13,ty=h*.87;
+    const A=k=>sel==='all'||sel===k?1:.28;
+    /* flowing bits */
+    const N=7,tot=w-16,sp=tot/N;
+    for(let k=0;k<N;k++){
+      const x=8+((t*70+k*sp)%tot),b=bits[k%8];
+      let col,hh,al=1;
+      if(x<bx-bw/2){col=C.violet;hh=b?10:3;al=A('buffer')}
+      else if(x<lx-bw/2){col=C.beam;hh=b?18:7;al=A('driver')}
+      else{col=C.hot;hh=b?20:6;al=1}
+      if(x>lx+bw/2){glow(c,x,cy,b?20:9,C.hot,b?.85:.3)}
+      else{c.globalAlpha=al;c.fillStyle=col;c.fillRect(x-7,cy-hh/2,14,hh);c.globalAlpha=1}
+    }
+    /* connectors */
+    c.strokeStyle=rgba(C.muted,.5);c.lineWidth=1.5;
+    arrow(c,bx+bw/2,cy,dx-bw/2-1,cy,C.muted,.6);arrow(c,dx+bw/2,cy,lx-bw/2-1,cy,C.muted,.6);
+    txt(c,'Signal in · الإشارة',8,cy-bh/2-12,C.muted,10);
+    txt(c,'Fiber · الليف',w-8,cy-bh/2-12,C.muted,10,'right');
+    /* APC loop */
+    const fx=dx+bw*.3;c.globalAlpha=A('apc');c.strokeStyle=C.green;c.lineWidth=2;c.setLineDash([5,4]);
+    c.beginPath();c.moveTo(lx-bw*.5*.9,py);c.lineTo(fx,py);c.lineTo(fx,cy-bh/2-2);c.stroke();c.setLineDash([]);
+    c.beginPath();c.moveTo(fx,cy-bh/2-1);c.lineTo(fx-5,cy-bh/2-9);c.lineTo(fx+5,cy-bh/2-9);c.fillStyle=C.green;c.fill();
+    if(sel==='apc'||sel==='all'){const L1=(lx-bw*.45-fx)+(py<cy?(cy-bh/2-py):0),u=(t*.5)%1;for(let j=0;j<3;j++){const d=((u+j/3)%1)*L1,seg1=lx-bw*.45-fx;let px,pyy;if(d<seg1){px=lx-bw*.45-d;pyy=py}else{px=fx;pyy=py+(d-seg1)}glow(c,px,pyy,7,C.green,.9)}}
+    c.globalAlpha=1;
+    /* laser to PD ray */
+    c.globalAlpha=A('apc');c.strokeStyle=rgba(C.hot,.6);c.lineWidth=2;c.beginPath();c.moveTo(lx,cy-bh/2);c.lineTo(lx,py+16);c.stroke();c.globalAlpha=1;
+    /* TEC arrows */
+    c.globalAlpha=A('tec');for(let j=0;j<3;j++){const u=((t*.6+j/3)%1);const yy=ty-18-u*(ty-18-(cy+bh/2+6));glow(c,lx-12+j*12,yy,6,'#4cc9f0',.85*(1-u*.4))}c.globalAlpha=1;
+    /* boxes */
+    box(c,bx,cy,bw,bh,C.violet,A('buffer'),'Buffer','المخزن',1);
+    box(c,dx,cy,bw,bh,C.beam,A('driver'),'Driver','القيادة',2);
+    box(c,lx,cy,bw,bh,C.hot,1,'Laser','الليزر');
+    box(c,lx,py,bw*.8,32,C.green,A('apc'),'PD · APC','',3);
+    box(c,lx,ty,bw*.9,34,C.warn,A('tec'),'TEC','المبرّد',4);
+    /* extras per station */
+    if(sel==='buffer'){c.globalAlpha=.55;for(let j=0;j<2;j++){const u=((t*.7+j/2)%1),x=bx-bw/2-u*(bx-bw/2-12);c.fillStyle=C.warn;c.fillRect(x-6,cy+bh/2+14,12,5)}c.globalAlpha=1;
+      txt(c,'50 Ω = matched: no echo · بلا صدى',bx,cy+bh/2+32,C.violet,11,'left')}
+    if(sel==='driver'){const x0=dx-bw*.55,x1=dx+bw*.1,yb=cy-bh/2-30;txt(c,'Bias + signal',x0,yb-14,C.beam,10);
+      c.strokeStyle=rgba(C.muted,.7);c.setLineDash([3,3]);c.beginPath();c.moveTo(x0,yb+10);c.lineTo(x1,yb+10);c.stroke();c.setLineDash([]);
+      c.strokeStyle=C.beam;c.lineWidth=2;c.beginPath();const n=6,sw=(x1-x0)/n;for(let j=0;j<n;j++){const yy=bits[j]?yb-4:yb+10;c.lineTo(x0+j*sw,yy);c.lineTo(x0+(j+1)*sw,yy)}c.stroke()}
+    if(sel==='apc')txt(c,nar?'يقيس السطوع':'measures brightness · يقيس السطوع',lx-bw*.5*.9-8,py-18,C.green,10,'right');
+    if(sel==='tec')txt(c,'0.1 nm / °C · حرارة ثابتة',lx+bw*.45+8,ty,C.warn,11,'left');
+  });
+  m=tog(demo,'c3xm',[['all','All','الكل'],['buffer','Buffer','المخزن'],['driver','Driver','القيادة'],['apc','APC','APC'],['tec','TEC','TEC']],k=>{sel=k;tiles(k)});
+  demo.appendChild(rd);tiles('all');
+  demo.insertBefore(m.el||demo.querySelector('#c3xm'),demo.querySelector('canvas'));
+})();
+
+/* ---------- source line under every worked problem ---------- */
+(function(){
+  const st=document.createElement('style');st.textContent=`.psrc{display:grid;gap:3px;border-top:1px dashed var(--line);padding-top:10px;margin-top:2px;min-width:0}
+  .psrc .lbl{font-size:11px}.psrc .ln{font-size:13px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}.psrc .ln b{color:var(--fg);font-weight:600}`;
+  document.head.appendChild(st);
+  const K='Keiser (2021), Fiber Optic Communications, 5th ed.',S='Senior (2009), Optical Fiber Communications, 3rd ed.';
+  const KA='كايزر (2021)، الاتصالات بالألياف الضوئية، الطبعة 5',SA='سينيور (2009)، الاتصالات بالألياف الضوئية، الطبعة 3';
+  const R={
+   0:[2,'Eq. (1.3), p. 6','المعادلة (1.3)، ص 6',null],
+   2:[4,'P–I curve: Senior pp. 367–368 (slope efficiency). Formula page not checked.','منحنى P–I: سينيور ص 367–368 (كفاءة الميل). لم أتحقق من صفحة الصيغة.',null],
+   3:[5,'Formula follows from ν = c/λ. Exact book page not checked.','الصيغة من ν = c/λ. لم أتحقق من صفحة الكتاب.',null],
+   4:[6,'Sect. 4.2.4, pp. 167–172, Example 4.8 (pp. 171–172)','القسم 4.2.4، ص 167–172، المثال 4.8 (ص 171–172)',null],
+   5:[7,'Eqs. (4.23) p. 178 and (4.28) p. 179. Senior: Eq. (6.20), p. 308','المعادلتان (4.23) ص 178 و(4.28) ص 179. سينيور: المعادلة (6.20)، ص 308',null],
+   6:[8,'Eq. (4.47), p. 189. Senior: Eq. (5.30), p. 277','المعادلة (4.47)، ص 189. سينيور: المعادلة (5.30)، ص 277',null],
+   7:[9,'Relaxation oscillation: p. 192. Senior: Sect. 6.7.2, p. 354. The value 20.1 GHz is from the slide.','تردد الاسترخاء: ص 192. سينيور: القسم 6.7.2، ص 354. القيمة 20.1 جيجاهرتز من الشريحة.',null],
+   8:[10,'Ch. 3, attenuation example, p. 96','الفصل 3، مثال التوهين، ص 96',null],
+   9:[11,'Eq. (2.23), p. 54','المعادلة (2.23)، ص 54',null],
+   10:[12,'Sect. 1.3 Decibel Notation, p. 13','القسم 1.3 الديسبل، ص 13',null],
+   11:[13,'Example 3.10, p. 117 (σ = σλ · D with a 40 nm source)','المثال 3.10، ص 117 (σ = σλ · D بمصدر عرضه 40 نانومتر)',null],
+   12:[14,'Lambertian pattern: p. 211. Senior: p. 401. The (m+1)/2π form was not checked.','نمط Lambertian: ص 211. سينيور: ص 401. لم أتحقق من صيغة (m+1)/2π.',null],
+   13:[15,'Sect. 8.2.3, p. 326 and Drill Problem 8.5, p. 327 (r_e = 8 gives 1.09 dB). Senior: Sect. 12.2.1.6, p. 679','القسم 8.2.3 ص 326 والمسألة التدريبية 8.5 ص 327 (r_e = 8 يعطي 1.09 dB). سينيور: القسم 12.2.1.6، ص 679',null]
+  };
+  Object.keys(R).forEach(i=>{
+    const [sl,en,ar]=R[i],p=document.querySelector('#c'+(+i+1)+' .prob');if(!p)return;
+    const d=document.createElement('div');d.className='psrc';
+    d.innerHTML=`<span class="lbl">${bi('Source','المصدر')}</span>
+     <div class="ln"><b>${bi('Course slide '+sl,'شريحة المحاضرة '+sl)}</b></div>
+     <div class="ln">${bi(K+': '+en,KA+': '+ar)}</div>`;
+    p.appendChild(d);
+  });
+})();
+
+/* ---------- paged mode: one topic per page ---------- */
+(function(){
+  const hero=$('header.hero'),main=$('#main');
+  const pages=[{els:[hero,$('#path')],en:'Start: signal path',ar:'البداية: مسار الإشارة'}];
+  TOPICS.forEach((t,i)=>{if(i===1)return;pages.push({els:[$('#c'+(i+1))].concat(i===0?[$('#c2x')]:[]).concat(i===2?[$('#c3x')]:[]).concat(i===3?[$('#c4x')]:[]),en:t.tEn,ar:t.tAr})});
+  pages.push({els:[$('#matrix'),$('#rules'),$('#sum'),$('#foot')],en:'Selection, rules and summary',ar:'الاختيار والقواعد والخلاصة'});
+  const N=pages.length;let cur=-1;
+  const menuin=$('#menuin'),menu=$('#menu');
+  pages.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<b>${i+1}</b>${bi(p.en,p.ar)}`;b.onclick=()=>{go(i);menu.classList.remove('open')};menuin.appendChild(b)});
+  function go(n,dir){
+    n=clamp(n,0,N-1);if(n===cur)return;const d=n>cur?1:-1;
+    pages.forEach((p,i)=>p.els.forEach(e=>{e.hidden=i!==n}));
+    cur=n;
+    pages[n].els.forEach(e=>{e.style.setProperty('--dx',(d*24)+'px');e.classList.remove('page-in');void e.offsetWidth;e.classList.add('page-in')});
+    $('#ptitle').innerHTML=`<span class="en">${eq(pages[n].en)}</span><span class="ar">${eq(pages[n].ar)}</span>`;
+    $('#pcount').textContent=(n+1)+' / '+N;$('#pfill').style.width=((n+1)/N*100)+'%';
+    $('#prev').disabled=n===0;$('#next').disabled=n===N-1;
+    $$('#menuin button').forEach((b,i)=>b.setAttribute('aria-current',i===n));
+    try{history.replaceState(null,'','#p'+(n+1))}catch(e){}
+    window.scrollTo({top:0,behavior:'auto'});
+  }
+  $('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+  $('#pmid').onclick=()=>menu.classList.toggle('open');
+  document.addEventListener('click',e=>{if(!e.target.closest('#menu')&&!e.target.closest('#pmid'))menu.classList.remove('open')});
+  addEventListener('keydown',e=>{if(e.target.matches('input,button,select,textarea')&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;if(e.target.matches('input[type=range]'))return;if(e.key==='ArrowRight'||e.key==='PageDown')go(cur+1);else if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1);else if(e.key==='Escape')menu.classList.remove('open')});
+  let sx=0,sy=0,st=0,ok=false;
+  addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();ok=!e.target.closest('input,canvas,.tw,#menu,.tog')},{passive:true});
+  addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8&&Date.now()-st<700)go(cur+(dx<0?1:-1))},{passive:true});
+  const m=/^#p(\d+)$/.exec(location.hash);go(m?parseInt(m[1])-1:0);
+})();
+
+
+</script>
