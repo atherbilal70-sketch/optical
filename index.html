@@ -172,7 +172,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .page-in{animation:pin .35s ease both}
 @keyframes pin{from{opacity:.01;transform:translateX(var(--dx,24px))}to{opacity:1;transform:none}}
 .hero .wrap{padding-block:40px 36px}
-body{margin:0}</style>
+body{margin:0}
+</style>
 
 <div class="bar"><div class="wrap">
   <div class="brand"><i></i>Optical TX Lab</div>
@@ -442,22 +443,40 @@ W[7]=d=>{
 /* 8 fiber vs li-fi */
 W[8]=d=>{
   let s;
-  mkCanvas(d,320,(c,w,h,t)=>{
-    const dist=s.v,lf=-10*Math.log10(1e-4/(4*Math.PI*dist*dist)),fl=.5*dist/1000;
-    const y1=h*.27,y2=h*.74,x0=50,x1=w-50;
-    c.fillStyle=rgba(C.beam,.2);c.fillRect(x0,y1-14,x1-x0,28);c.strokeStyle=C.beam;c.strokeRect(x0,y1-14,x1-x0,28);txt(c,'Fiber · ليف',x0,y1-30,C.muted,12);
-    for(let i=0;i<6;i++){const u=(t*.5+i/6)%1;glow(c,lerp(x0,x1,u),y1+Math.sin(u*14+t*3)*8,16,C.hot,1-fl*60)}
-    c.fillStyle=C.hot;c.fillRect(x0-18,y1-12,18,24);c.fillStyle=C.green;c.fillRect(x1,y1-12,18,24);
-    txt(c,'Li-Fi · هواء',x0,y2-70,C.muted,12);
-    const wd=lerp(26,66,clamp(dist/50,0,1));c.fillStyle=rgba(C.hot,.14);c.beginPath();c.moveTo(x0,y2);c.lineTo(x1,y2-wd);c.lineTo(x1,y2+wd);c.closePath();c.fill();
-    for(let i=0;i<9;i++){const u=(t*.4+i/9)%1,k=(i/8-.5)*2;c.fillStyle=rgba(C.hot,(1-u)*.9);c.beginPath();c.arc(lerp(x0,x1,u),y2+k*wd*u,2.6,0,7);c.fill()}
-    c.fillStyle=C.hot;c.fillRect(x0-18,y2-12,18,24);const r=clamp(1/Math.sqrt(dist)*6,2,9);c.fillStyle=C.green;c.fillRect(x1,y2-r,10,r*2);
-    txt(c,'detector 1 cm² · كاشف',x1+4,y2+wd+16,C.green,11,'right');
-    txt(c,fmt(fl,3)+' dB',x1-4,y1+32,C.beam,13,'right');txt(c,fmt(lf,1)+' dB',x1-4,y2-wd-10,C.warn,13,'right');
+  const lf=dm=>-10*Math.log10(1e-4/(4*Math.PI*dm*dm)),fl=dm=>.5*dm/1000;
+  const pct=x=>x<1e-6?'< 0.0001%':x<.01?fmt(x,6)+'%':fmt(x,2)+'%';
+  mkCanvas(d,360,(c,w,h,t)=>{
+    const dist=s.v,L=lf(dist),F=fl(dist),narrow=w<520;
+    const x0=narrow?46:60,x1=w-(narrow?46:64),y1=h*.2,y2=h*.58;
+    const lane=(y,en,ar,col)=>{txt(c,en,x0-18,y-52,col,14);const ew=c.measureText(en).width;txt(c,ar,x0-18+ew+10,y-52,C.muted,13)};
+    /* ---- lane 1: fiber pipe ---- */
+    lane(y1,'FIBER','ليف',C.beam);
+    c.fillStyle=rgba(C.beam,.16);c.fillRect(x0,y1-16,x1-x0,32);c.strokeStyle=C.beam;c.lineWidth=2;c.strokeRect(x0,y1-16,x1-x0,32);
+    c.setLineDash([4,5]);c.strokeStyle=rgba(C.beam,.5);c.lineWidth=1;c.beginPath();c.moveTo(x0,y1);c.lineTo(x1,y1);c.stroke();c.setLineDash([]);
+    for(let i=0;i<7;i++){const u=(t*.45+i/7)%1;glow(c,lerp(x0,x1,u),y1+Math.sin(u*16+t*3+i)*9,15,C.hot,.95)}
+    c.fillStyle=C.hot;c.fillRect(x0-18,y1-14,18,28);c.fillStyle=C.green;c.fillRect(x1,y1-14,16,28);
+    txt(c,'9 μm core',(x0+x1)/2,y1+31,C.muted,11,'center');
+    txt(c,fmt(F,3)+' dB loss',x1+16,y1-30,C.beam,13,'right');
+    txt(c,pct(Math.pow(10,-F/10)*100)+' arrives',x1+16,y1-48,C.green,13,'right');
+    /* ---- lane 2: Li-Fi cone ---- */
+    lane(y2,'LI-FI','هواء',C.warn);
+    const wd=lerp(28,70,clamp(dist/50,0,1)),det=7;
+    c.fillStyle=rgba(C.hot,.13);c.beginPath();c.moveTo(x0,y2);c.lineTo(x1,y2-wd);c.lineTo(x1,y2+wd);c.closePath();c.fill();
+    c.strokeStyle=rgba(C.hot,.45);c.lineWidth=1;c.beginPath();c.moveTo(x0,y2);c.lineTo(x1,y2-wd);c.moveTo(x0,y2);c.lineTo(x1,y2+wd);c.stroke();
+    for(let i=0;i<13;i++){const u=(t*.38+i/13)%1,k=((i*5)%13/12-.5)*2,yy=y2+k*wd*u,hit=Math.abs(k*wd)<det&&u>.97;
+      c.fillStyle=rgba(Math.abs(k*wd)<det?C.green:C.hot,(1-u*.55)*.95);c.beginPath();c.arc(lerp(x0,x1,u),yy,2.8,0,7);c.fill()}
+    c.fillStyle=C.hot;c.fillRect(x0-18,y2-14,18,28);
+    c.fillStyle=C.green;c.fillRect(x1,y2-det,10,det*2);
+    txt(c,'detector 1 cm²',x1+10,y2+wd+16,C.green,11,'right');
+    txt(c,fmt(L,1)+' dB loss',x1+16,y2-wd-18,C.warn,13,'right');
+    txt(c,pct(Math.pow(10,-L/10)*100)+' arrives',x1+16,y2-wd-36,C.green,13,'right');
+    /* ---- distance ruler ---- */
+    const ry=h-30;c.strokeStyle=C.muted;c.lineWidth=1.5;c.beginPath();c.moveTo(x0,ry);c.lineTo((x0+x1)/2-62,ry);c.moveTo((x0+x1)/2+62,ry);c.lineTo(x1,ry);c.moveTo(x0,ry-6);c.lineTo(x0,ry+6);c.moveTo(x1,ry-6);c.lineTo(x1,ry+6);c.stroke();
+    txt(c,'distance = '+fmt(dist,0)+' m',(x0+x1)/2,ry,C.fg,13,'center');
   });
-  s=ctl(d,'w8d','Distance','المسافة',1,50,1,10,'m');
-  const set=readout(d,[['w8f','Fiber loss','فقد الليف'],['w8fp','Fiber arrives','يصل بالليف'],['w8l','Li-Fi loss','فقد Li-Fi'],['w8lp','Li-Fi arrives','يصل بالهواء']]);
-  const u=()=>{const lf=-10*Math.log10(1e-4/(4*Math.PI*s.v*s.v)),fl=.5*s.v/1000;set('w8f',fmt(fl,4)+' dB','good');set('w8fp',fmt(Math.pow(10,-fl/10)*100,2)+'%','good');set('w8l',fmt(lf,1)+' dB','bad');set('w8lp',Math.pow(10,-lf/10)*100<.0001?'< 0.0001%':fmt(Math.pow(10,-lf/10)*100,6)+'%','bad')};s.on.push(u);u();
+  s=ctl(d,'w8d','Distance (move me)','المسافة (حرّكني)',1,50,1,10,'m');
+  const set=readout(d,[['w8f','Fiber loses','الليف يخسر'],['w8fp','Fiber delivers','الليف يوصّل'],['w8l','Li-Fi loses','Li-Fi يخسر'],['w8lp','Li-Fi delivers','Li-Fi يوصّل']]);
+  const u=()=>{const L=lf(s.v),F=fl(s.v);set('w8f',fmt(F,4)+' dB','good');set('w8fp',pct(Math.pow(10,-F/10)*100),'good');set('w8l',fmt(L,1)+' dB','bad');set('w8lp',pct(Math.pow(10,-L/10)*100),'bad')};s.on.push(u);u();
 };
 /* 9 TIR + NA */
 W[9]=d=>{
@@ -1014,11 +1033,73 @@ try{hero3d()}catch(e){console.error(e)}
   });
 })();
 
+/* ---------- page 9: Fiber vs Li-Fi, explained step by step ---------- */
+(function(){
+  const host=$('#c9');if(!host)return;
+  const oc=host.querySelector('.side .cards');if(oc)oc.remove();
+  const prob=host.querySelector('.prob');
+  const num=host.querySelector('.num').textContent;
+  const st=document.createElement('style');st.textContent=`
+  #c9x .stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px;margin-top:18px}
+  #c9x .st{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:16px;padding:14px 16px;display:grid;gap:10px;min-width:0;align-content:start}
+  #c9x .st-h{display:flex;gap:10px;align-items:center}
+  #c9x .st-h .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px var(--f-mono);color:var(--bg);background:var(--c)}
+  #c9x .st-h h4{margin:0;font:700 1.05rem/1.25 var(--f-disp)}
+  #c9x .st-h h4 .ar{font-family:var(--f-ar);font-size:.98rem;color:var(--warn)}
+  #c9x h2 span,#c9x h3 span,#c9x h4 span{display:block}
+  #c9x dl{margin:0;display:grid;gap:9px}
+  #c9x dl>div{display:grid;gap:2px;min-width:0}
+  #c9x dt{font:600 11px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+  #c9x dd{margin:0;font-size:14.5px;line-height:1.55}
+  #c9x dd .ar{font-family:var(--f-ar);color:var(--fg)}
+  #c9x .calc{font:500 13.5px/1.7 var(--f-mono);background:var(--surface2);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+  #c9x .calc b{color:var(--c)}
+  #c9x .tw{overflow-x:auto;margin-top:14px}
+  #c9x table{border-collapse:collapse;width:100%;min-width:360px;font-size:14px}
+  #c9x th,#c9x td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:center;font-variant-numeric:tabular-nums}
+  #c9x th{font:600 12px var(--f-body);color:var(--muted)}
+  #c9x th .ar{font-family:var(--f-ar)}
+  #c9x td.f{color:var(--green);font-family:var(--f-mono)} #c9x td.l{color:var(--warn);font-family:var(--f-mono)}
+  #c9x .note{font-size:13px;color:var(--muted);margin-top:8px}
+  #c9x .note .ar{font-family:var(--f-ar)}`;
+  document.head.appendChild(st);
+  const S=[
+   {n:1,col:'--violet',en:'The question',ar:'السؤال',
+    a:['Same light, same 10 metres. One beam travels inside glass, the other through open air. Which one loses more?','نفس الضوء ونفس الـ 10 أمتار. واحد يمشي داخل الزجاج وواحد يمشي بالهواء. أيهما يضيّع ضوء أكثر؟'],
+    like:['Think of two ways to send water 10 m: through a hose, or from an open sprinkler.','تخيّل تريد توصّل ماي 10 أمتار: إما بخرطوم أو من رشّاشة مفتوحة.']},
+   {n:2,col:'--beam',en:'Fiber: the pipe',ar:'الليف: الأنبوب',
+    a:['The light bounces inside a 9 μm glass core (total internal reflection). It cannot escape, so it does not spread out.','الضوء يرتد داخل قلب زجاجي 9 مايكرومتر ولا يكدر يطلع منه، يعني ما ينتشر.'],
+    b:['Loss = 0.5 dB/km × 0.01 km = 0.005 dB, so 99.88 % of the light arrives.','الخسارة = 0.5 × 0.01 = 0.005 ديسبل، يعني يوصل 99.88 بالمئة من الضوء.'],
+    like:['Water in a hose: almost every drop reaches the end.','مثل الماي بالخرطوم: تقريباً كل القطرات توصل للنهاية.']},
+   {n:3,col:'--warn',en:'Li-Fi: the lamp',ar:'Li-Fi: المصباح',
+    a:['In air the light spreads in every direction, like a sphere that keeps growing. The detector is tiny (1 cm²), so it catches only a small slice.','بالهواء الضوء ينتشر لكل الاتجاهات مثل كرة تكبر وتكبر. والكاشف صغير (1 سم مربع) فيلتقط شريحة صغيرة بس.'],
+    calc:'sphere = 4π d² = 4π × 10² ≈ 1,257 m²<br>detector = 1 cm² = 0.0001 m²<br>catches = 0.0001 / 1,257 ≈ <b>8 × 10⁻⁸</b><br>Loss = −10 log₁₀(8×10⁻⁸) ≈ <b>71 dB</b>',
+    bl:['Rule of thumb','قاعدة سريعة'],b:['Double the distance and the sphere is 4× bigger: you lose 6 dB more.','إذا ضاعفت المسافة تصير الكرة 4 أضعاف: تخسر 6 ديسبل زيادة.'],
+    like:['Water from an open sprinkler: a small cup catches only a few drops.','مثل الماي من رشّاشة مفتوحة: الكوب الصغير يلتقط شوية قطرات بس.']},
+   {n:4,col:'--green',en:'So which one do we use?',ar:'إذن أيهما نستعمل؟',
+    a:['Fiber for long distances: between buildings and cities. Li-Fi inside a room, where laying a cable is not wanted.','الليف للمسافات البعيدة: بين البنايات والمدن. و Li-Fi داخل الغرفة حيث ما نريد نمدّ كيبل.'],
+    bl:['Bonus','ميزة إضافية'],b:['Walls block light, so a Li-Fi signal stays inside the room and is hard to snoop on.','الجدران تحجب الضوء، فإشارة Li-Fi تبقى داخل الغرفة ويصعب التنصّت عليها.'],
+    say:['"The fiber is a pipe for light. Li-Fi is a lamp: it wastes light, but it needs no cable."','"الليف أنبوب للضوء. و Li-Fi مصباح: يضيّع ضوء بس ما يحتاج كيبل."']}
+  ];
+  const card=x=>{const row=(k,en,ar,v)=>v?`<div><dt>${bi(en,ar)}</dt><dd>${bi(v[0],v[1])}</dd></div>`:'';
+    return `<article class="st" style="--c:var(${x.col})"><div class="st-h"><span class="n">${x.n}</span><h4><span class="en">${eq(x.en)}</span><span class="ar">${eq(x.ar)}</span></h4></div><dl>
+    ${row('a','What happens','شنو يصير',x.a)}${x.calc?`<div><dt>${bi('The numbers','الأرقام')}</dt><dd><div class="calc" style="--c:var(${x.col})">${x.calc}</div></dd></div>`:''}${row('b',(x.bl||['In numbers','بالأرقام'])[0],(x.bl||['In numbers','بالأرقام'])[1],x.b)}${row('l','Think of it as','تشبيه',x.like)}${row('s','Say it','جملة للشرح',x.say)}</dl></article>`};
+  const rows=[1,10,50].map(d=>{const L=-10*Math.log10(1e-4/(4*Math.PI*d*d)),F=.5*d/1000;
+    return `<tr><td>${d} m</td><td class="f">${F<.01?F.toFixed(4):F.toFixed(3)} dB</td><td class="l">${L.toFixed(1)} dB</td></tr>`}).join('');
+  const sec=document.createElement('section');sec.className='chap';sec.id='c9x';
+  sec.innerHTML=`<div class="chap-head"><div class="num">${num}</div><h2><span class="en">Fiber vs Li-Fi, in 4 simple steps</span><span class="ar">الليف مقابل Li-Fi بأربع خطوات بسيطة</span></h2></div>
+   <div class="stg">${S.map(card).join('')}</div>
+   <div class="tw"><table><thead><tr><th>${bi('Distance','المسافة')}</th><th>${bi('Fiber loss','خسارة الليف')}</th><th>${bi('Li-Fi loss','خسارة Li-Fi')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="note">${bi('Li-Fi values assume the light spreads evenly in every direction (a simple model). A real lamp is a bit better in its main direction.','قيم Li-Fi تفترض أن الضوء ينتشر بالتساوي لكل الاتجاهات (نموذج مبسّط). المصباح الحقيقي أفضل قليلاً باتجاهه الرئيسي.')}</p>`;
+  host.after(sec);
+  if(prob)sec.appendChild(prob);
+})();
+
 /* ---------- paged mode: one topic per page ---------- */
 (function(){
   const hero=$('header.hero'),main=$('#main');
   const pages=[{els:[hero,$('#path')],en:'Start: signal path',ar:'البداية: مسار الإشارة'}];
-  TOPICS.forEach((t,i)=>{if(i===1)return;pages.push({els:[$('#c'+(i+1))].concat(i===0?[$('#c2x')]:[]).concat(i===2?[$('#c3x')]:[]).concat(i===3?[$('#c4x')]:[]),en:t.tEn,ar:t.tAr})});
+  TOPICS.forEach((t,i)=>{if(i===1)return;pages.push({els:[$('#c'+(i+1))].concat(i===0?[$('#c2x')]:[]).concat(i===2?[$('#c3x')]:[]).concat(i===3?[$('#c4x')]:[]).concat(i===8?[$('#c9x')]:[]),en:t.tEn,ar:t.tAr})});
   pages.push({els:[$('#matrix'),$('#rules'),$('#sum'),$('#foot')],en:'Selection, rules and summary',ar:'الاختيار والقواعد والخلاصة'});
   const N=pages.length;let cur=-1;
   const menuin=$('#menuin'),menu=$('#menu');
@@ -1044,6 +1125,5 @@ try{hero3d()}catch(e){console.error(e)}
   addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8&&Date.now()-st<700)go(cur+(dx<0?1:-1))},{passive:true});
   const m=/^#p(\d+)$/.exec(location.hash);go(m?parseInt(m[1])-1:0);
 })();
-
 
 </script>
