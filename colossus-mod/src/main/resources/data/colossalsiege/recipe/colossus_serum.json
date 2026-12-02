@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "colossalsiege:colossus_essence"
+    },
+    {
+      "item": "colossalsiege:colossus_essence"
+    },
+    {
+      "item": "colossalsiege:colossus_essence"
+    },
+    {
+      "item": "colossalsiege:colossus_essence"
+    },
+    {
+      "item": "colossalsiege:colossus_essence"
+    },
+    {
+      "item": "colossalsiege:colossus_essence"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    {
+      "item": "minecraft:ghast_tear"
+    }
+  ],
+  "result": {
+    "id": "colossalsiege:colossus_serum",
+    "count": 1
+  }
+}

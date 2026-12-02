@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "com.colossalsiege.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["ServerPlayNetworkHandlerAccessor"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

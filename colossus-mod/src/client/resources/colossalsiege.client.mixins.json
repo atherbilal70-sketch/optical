@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "com.colossalsiege.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CameraMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

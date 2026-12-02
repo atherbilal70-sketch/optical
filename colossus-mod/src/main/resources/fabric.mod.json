@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "colossalsiege",
+  "version": "${version}",
+  "name": "Colossal Siege",
+  "description": "Man-eating colossi roam the land. Strap on a grapple harness, sharpen your blades, raise the walls, and strike the nape.",
+  "authors": [
+    "Colossal Siege Team"
+  ],
+  "license": "MIT",
+  "icon": "assets/colossalsiege/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.colossalsiege.ColossalSiege"
+    ],
+    "client": [
+      "com.colossalsiege.client.ColossalSiegeClient"
+    ]
+  },
+  "mixins": [
+    "colossalsiege.mixins.json",
+    {
+      "config": "colossalsiege.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
