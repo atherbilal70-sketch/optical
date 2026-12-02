@@ -89,7 +89,7 @@ public final class GrappleLogic {
         }
         HitResult hit = raycastHook(player);
         ServerWorld world = player.getServerWorld();
-        world.playSound(null, player.getBlockPos(), SoundEvents.ITEM_CROSSBOW_SHOOT, SoundCategory.PLAYERS, 0.7F, 1.6F);
+        world.playSound(null, player.getBlockPos(), com.colossalsiege.registry.ModSounds.HOOK_FIRE, SoundCategory.PLAYERS, 0.9F, 0.95F + world.random.nextFloat() * 0.1F);
         if (hit == null) {
             return;
         }
@@ -104,7 +104,7 @@ public final class GrappleLogic {
         }
         world.spawnEntity(hook);
         HOOKS.put(player.getUuid(), hook);
-        world.playSound(null, hook.getX(), hook.getY(), hook.getZ(), SoundEvents.BLOCK_CHAIN_PLACE, SoundCategory.PLAYERS, 1.0F, 1.4F);
+        world.playSound(null, hook.getX(), hook.getY(), hook.getZ(), com.colossalsiege.registry.ModSounds.HOOK_ANCHOR, SoundCategory.PLAYERS, 1.0F, 1.0F);
     }
 
     public static void releaseHook(ServerPlayerEntity player) {
@@ -121,7 +121,7 @@ public final class GrappleLogic {
         }
         GrappleHarnessItem.setGas(harness, GrappleHarnessItem.getGas(harness) - BOOST_COST);
         ServerWorld world = player.getServerWorld();
-        world.playSound(null, player.getBlockPos(), SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.PLAYERS, 0.6F, 1.9F);
+        world.playSound(null, player.getBlockPos(), com.colossalsiege.registry.ModSounds.GAS_BURST, SoundCategory.PLAYERS, 0.9F, 1.0F);
         world.spawnParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.8, player.getZ(), 8, 0.2, 0.2, 0.2, 0.05);
     }
 
@@ -155,7 +155,7 @@ public final class GrappleLogic {
                 ItemStack harness = getHarness(player);
                 if (!harness.isEmpty() && GrappleHarnessItem.getGas(harness) >= FALL_COST) {
                     GrappleHarnessItem.setGas(harness, GrappleHarnessItem.getGas(harness) - FALL_COST);
-                    player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_FIRE_EXTINGUISH, SoundCategory.PLAYERS, 0.5F, 1.8F);
+                    player.getWorld().playSound(null, player.getBlockPos(), com.colossalsiege.registry.ModSounds.GAS_BURST, SoundCategory.PLAYERS, 0.6F, 1.2F);
                     return false;
                 }
             }

@@ -419,8 +419,11 @@ public abstract class AbstractColossusEntity extends HostileEntity {
     }
 
     protected float napeStrike(LivingEntity attacker, ItemStack weapon, boolean blade, float amount) {
+        // a gash opens and scalding steam gushes out of the wound
         this.spawnParticles(ParticleTypes.CLOUD, this.getNapePos(), 25, 0.6);
-        this.playSound(SoundEvents.ENTITY_PLAYER_ATTACK_CRIT, 2.0F, 0.6F);
+        this.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, this.getNapePos(), 10, 0.4);
+        this.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK, net.minecraft.block.Blocks.REDSTONE_BLOCK.getDefaultState()), this.getNapePos(), 40, 0.5);
+        this.playSound(com.colossalsiege.registry.ModSounds.NAPE_SLASH, 2.0F, 0.9F + this.random.nextFloat() * 0.2F);
         if (blade) {
             weapon.damage(2, attacker, EquipmentSlot.MAINHAND);
             double speed = SpeedTracker.getSpeed(attacker);
@@ -493,9 +496,10 @@ public abstract class AbstractColossusEntity extends HostileEntity {
         if (this.deathTime % 2 == 0) {
             this.spawnParticles(ParticleTypes.CLOUD, this.getPos().add(0, this.getHeight() * 0.3, 0), 6 + (int) this.getSize(), this.getHeight() * 0.4);
             this.spawnParticles(ParticleTypes.LARGE_SMOKE, this.getPos().add(0, this.getHeight() * 0.3, 0), 2 + (int) (this.getSize() * 0.3), this.getHeight() * 0.4);
+            this.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, this.getPos().add(0, this.getHeight() * 0.4, 0), 1 + (int) (this.getSize() * 0.15), this.getHeight() * 0.35);
         }
         if (this.deathTime == 21) {
-            this.playSound(SoundEvents.BLOCK_FIRE_EXTINGUISH, 3.0F, 0.5F);
+            this.playSound(com.colossalsiege.registry.ModSounds.STEAM_BURST, 3.0F, 0.8F);
         }
         if (this.deathTime >= 90 && !this.getWorld().isClient() && !this.isRemoved()) {
             this.remove(RemovalReason.KILLED);
@@ -547,7 +551,7 @@ public abstract class AbstractColossusEntity extends HostileEntity {
 
     @Override
     protected SoundEvent getAmbientSound() {
-        return SoundEvents.ENTITY_RAVAGER_AMBIENT;
+        return com.colossalsiege.registry.ModSounds.COLOSSUS_GROAN;
     }
 
     @Override
@@ -577,9 +581,13 @@ public abstract class AbstractColossusEntity extends HostileEntity {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        this.playSound(SoundEvents.ENTITY_IRON_GOLEM_STEP, 0.6F + this.getSize() * 0.08F, 0.5F);
-        if (this.getSize() >= 10 && this.getWorld() instanceof ServerWorld sw) {
-            sw.playSound(null, pos, SoundEvents.ENTITY_WARDEN_STEP, SoundCategory.HOSTILE, 1.0F + this.getSize() * 0.05F, 0.5F);
+        float size = this.getSize();
+        this.playSound(com.colossalsiege.registry.ModSounds.COLOSSUS_STEP, 0.4F + size * 0.12F, 1.6F - Math.min(0.9F, size * 0.03F));
+        if (this.getWorld() instanceof ServerWorld sw && size >= 6) {
+            // dust and torn-up ground kicked from under each foot
+            sw.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK, state),
+                    this.getX(), this.getY() + 0.1, this.getZ(), (int) (size * 2), this.getWidth() * 0.35, 0.1, this.getWidth() * 0.35, 0.15);
+            sw.spawnParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.2, this.getZ(), (int) (size * 0.5), this.getWidth() * 0.4, 0.05, this.getWidth() * 0.4, 0.03);
         }
     }
 

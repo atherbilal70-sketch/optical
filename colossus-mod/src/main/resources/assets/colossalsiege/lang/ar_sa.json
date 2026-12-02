@@ -63,5 +63,12 @@
   "death.attack.colossalsiege.devoured": "%1$s التهمه %2$s",
   "death.attack.colossalsiege.devoured.player": "%1$s التهمه %2$s",
   "death.attack.colossalsiege.steam": "%1$s احترق ببخار %2$s",
-  "death.attack.colossalsiege.steam.player": "%1$s احترق ببخار %2$s"
+  "death.attack.colossalsiege.steam.player": "%1$s احترق ببخار %2$s",
+  "subtitles.colossalsiege.gas_burst": "اندفاع غاز",
+  "subtitles.colossalsiege.hook_fire": "إطلاق خطّاف",
+  "subtitles.colossalsiege.hook_anchor": "انغراس الخطّاف",
+  "subtitles.colossalsiege.colossus_step": "خطوة عملاق",
+  "subtitles.colossalsiege.nape_slash": "قطع مؤخرة الرقبة",
+  "subtitles.colossalsiege.colossus_groan": "أنين عملاق",
+  "subtitles.colossalsiege.steam_burst": "انفجار بخار"
 }

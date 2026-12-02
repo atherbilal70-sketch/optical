@@ -23,6 +23,7 @@ public class ColossalSiege implements ModInitializer {
     @Override
     public void onInitialize() {
         ModComponents.register();
+        com.colossalsiege.registry.ModSounds.register();
         ModArmorMaterials.register();
         ModEntities.register();
         ModBlocks.register();

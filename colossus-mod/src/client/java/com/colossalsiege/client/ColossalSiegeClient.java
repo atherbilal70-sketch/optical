@@ -46,6 +46,8 @@ public class ColossalSiegeClient implements ClientModInitializer {
         roarKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.colossalsiege.roar", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(GrappleClient::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(CameraShake::tick);
+        net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer.register(new com.colossalsiege.client.render.HarnessArmorRenderer(), com.colossalsiege.registry.ModItems.GRAPPLE_HARNESS);
         HudRenderCallback.EVENT.register(SiegeHud::render);
 
         // While inside a colossus body, attacking throws a giant punch instead of a normal hit.

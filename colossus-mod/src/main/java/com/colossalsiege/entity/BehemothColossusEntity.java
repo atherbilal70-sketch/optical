@@ -107,6 +107,7 @@ public class BehemothColossusEntity extends AbstractColossusEntity {
             this.tickSteam();
         } else if (--this.steamCooldown <= 0 && this.getTarget() != null && this.distanceTo(this.getTarget()) < 40) {
             this.dataTracker.set(STEAM, 70);
+            this.playSound(com.colossalsiege.registry.ModSounds.STEAM_BURST, 5.0F, 0.7F);
             this.steamCooldown = 260 + this.random.nextInt(120);
             this.playSound(SoundEvents.BLOCK_FIRE_EXTINGUISH, 5.0F, 0.4F);
             this.playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 5.0F, 0.35F);

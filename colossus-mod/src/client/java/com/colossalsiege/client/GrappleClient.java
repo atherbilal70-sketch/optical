@@ -72,6 +72,7 @@ public final class GrappleClient {
                 player.setVelocity(clamp(v));
                 player.fallDistance = 0;
                 boostCooldown = 12;
+                gasPuff(player, look.multiply(-1), 14, 0.35);
                 ClientPlayNetworking.send(new ActionPayload(ActionPayload.BOOST));
             }
         }
@@ -111,6 +112,9 @@ public final class GrappleClient {
                 double along = v.dotProduct(dir);
                 Vec3d side = v.subtract(dir.multiply(along));
                 v = dir.multiply(along).add(side.multiply(0.96));
+                if (player.age % 2 == 0) {
+                    gasPuff(player, dir.multiply(-1), 2, 0.12);
+                }
             } else {
                 // Close to the anchor: cling in place (ideal for cutting a nape).
                 v = v.multiply(0.5).add(dir.multiply(0.05)).add(0, 0.08, 0);
@@ -130,6 +134,20 @@ public final class GrappleClient {
         }
         player.setVelocity(clamp(v));
         player.fallDistance = 0;
+    }
+
+    /** White gas jetting backwards out of the hip tanks. */
+    private static void gasPuff(ClientPlayerEntity player, Vec3d back, int count, double speed) {
+        var world = player.clientWorld;
+        float yaw = player.bodyYaw * net.minecraft.util.math.MathHelper.RADIANS_PER_DEGREE;
+        double sx = net.minecraft.util.math.MathHelper.cos(yaw) * 0.3, sz = net.minecraft.util.math.MathHelper.sin(yaw) * 0.3;
+        for (int i = 0; i < count; i++) {
+            double side = (i % 2 == 0) ? 1 : -1;
+            double px = player.getX() + sx * side, py = player.getY() + 0.75, pz = player.getZ() + sz * side;
+            Vec3d vel = back.multiply(speed * (0.6 + player.getRandom().nextDouble() * 0.6))
+                    .add(player.getRandom().nextGaussian() * 0.02, player.getRandom().nextGaussian() * 0.02, player.getRandom().nextGaussian() * 0.02);
+            world.addParticle(net.minecraft.particle.ParticleTypes.CLOUD, px, py, pz, vel.x, vel.y, vel.z);
+        }
     }
 
     private static Vec3d clamp(Vec3d v) {

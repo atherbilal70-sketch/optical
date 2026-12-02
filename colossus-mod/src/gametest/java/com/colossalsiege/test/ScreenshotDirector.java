@@ -126,6 +126,9 @@ public class ScreenshotDirector implements ClientModInitializer {
                     look(sp, -6, ground + 1, 10, 200, -10);
                 });
             }
+            case 450 -> client.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+            case 466 -> shot(client, "7_gear");
+            case 468 -> client.options.setPerspective(Perspective.FIRST_PERSON);
             case 480 -> shot(client, "5_first_person_hud");
             case 490 -> server.execute(() -> {
                 sp.setAttached(com.colossalsiege.registry.ModAttachments.SHIFTER, true);

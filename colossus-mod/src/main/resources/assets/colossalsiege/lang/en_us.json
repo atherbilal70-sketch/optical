@@ -63,5 +63,12 @@
   "death.attack.colossalsiege.devoured": "%1$s was devoured by %2$s",
   "death.attack.colossalsiege.devoured.player": "%1$s was devoured by %2$s",
   "death.attack.colossalsiege.steam": "%1$s was scalded by %2$s's steam",
-  "death.attack.colossalsiege.steam.player": "%1$s was scalded by %2$s's steam"
+  "death.attack.colossalsiege.steam.player": "%1$s was scalded by %2$s's steam",
+  "subtitles.colossalsiege.gas_burst": "Gas bursts",
+  "subtitles.colossalsiege.hook_fire": "Grapple hook fires",
+  "subtitles.colossalsiege.hook_anchor": "Hook bites",
+  "subtitles.colossalsiege.colossus_step": "Colossal footstep",
+  "subtitles.colossalsiege.nape_slash": "Nape sliced",
+  "subtitles.colossalsiege.colossus_groan": "Colossus groans",
+  "subtitles.colossalsiege.steam_burst": "Steam erupts"
 }
