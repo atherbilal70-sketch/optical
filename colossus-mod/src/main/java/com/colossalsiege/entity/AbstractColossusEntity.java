@@ -52,6 +52,14 @@ import org.jetbrains.annotations.Nullable;
  */
 public abstract class AbstractColossusEntity extends HostileEntity {
     private static final TrackedData<Integer> GRABBED_ID = DataTracker.registerData(AbstractColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    /** Bit flags of current wounds: see {@link #WOUND_RIGHT_ARM}, {@link #WOUND_LEFT_ARM}, {@link #WOUND_BLIND}. */
+    private static final TrackedData<Integer> WOUNDS = DataTracker.registerData(AbstractColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    public static final int WOUND_RIGHT_ARM = 1;
+    public static final int WOUND_LEFT_ARM = 2;
+    public static final int WOUND_BLIND = 4;
+
+    /** Ticks until each wound (indexed by bit number) has healed. */
+    private final int[] woundTimers = new int[3];
 
     protected int attackCooldown;
     protected int grabTicks;
@@ -114,6 +122,108 @@ public abstract class AbstractColossusEntity extends HostileEntity {
     protected void initDataTracker(DataTracker.Builder builder) {
         super.initDataTracker(builder);
         builder.add(GRABBED_ID, -1);
+        builder.add(WOUNDS, 0);
+    }
+
+    public int getWounds() {
+        return this.dataTracker.get(WOUNDS);
+    }
+
+    public boolean hasWound(int flag) {
+        return (this.getWounds() & flag) != 0;
+    }
+
+    public boolean isBlinded() {
+        return this.hasWound(WOUND_BLIND);
+    }
+
+    /** Both arms gone: it can only stomp and bite. */
+    public boolean isArmless() {
+        return this.hasWound(WOUND_RIGHT_ARM) && this.hasWound(WOUND_LEFT_ARM);
+    }
+
+    public void inflictWound(int flag, int ticks) {
+        this.dataTracker.set(WOUNDS, this.getWounds() | flag);
+        this.woundTimers[Integer.numberOfTrailingZeros(flag)] = ticks;
+        if (flag == WOUND_BLIND) {
+            this.setTarget(null);
+            this.getNavigation().stop();
+        }
+        if ((flag & (WOUND_RIGHT_ARM | WOUND_LEFT_ARM)) != 0 && this.getGrabbedId() != -1
+                && (flag == WOUND_RIGHT_ARM || this.isArmless())) {
+            // the hand holding the victim was cut off: they fall free
+            Entity victim = this.getWorld().getEntityById(this.getGrabbedId());
+            this.releaseGrab();
+            if (victim instanceof PlayerEntity p) {
+                p.sendMessage(Text.translatable("message.colossalsiege.freed_by_cut").formatted(Formatting.GREEN), true);
+            }
+        }
+    }
+
+    private void tickWounds() {
+        int wounds = this.getWounds();
+        if (wounds == 0) {
+            return;
+        }
+        if ((wounds & WOUND_BLIND) != 0) {
+            this.setTarget(null);
+        }
+        for (int bit = 0; bit < 3; bit++) {
+            int flag = 1 << bit;
+            if ((wounds & flag) == 0) {
+                continue;
+            }
+            if (--this.woundTimers[bit] <= 0) {
+                wounds &= ~flag;
+                this.playSound(com.colossalsiege.registry.ModSounds.STEAM_BURST, 1.0F, 1.4F);
+            } else if (this.age % 5 == 0) {
+                // the wound steams while it knits back together
+                this.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, this.getWoundPos(flag), 1, this.getWidth() * 0.08);
+                this.spawnParticles(ParticleTypes.CLOUD, this.getWoundPos(flag), 2, this.getWidth() * 0.1);
+            }
+        }
+        this.dataTracker.set(WOUNDS, wounds);
+    }
+
+    public Vec3d getWoundPos(int flag) {
+        float yaw = this.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+        Vec3d fwd = new Vec3d(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
+        Vec3d right = new Vec3d(-fwd.z, 0, fwd.x);
+        if (flag == WOUND_BLIND) {
+            return this.getEyePos().add(fwd.multiply(this.getWidth() * 0.35));
+        }
+        double side = (flag == WOUND_RIGHT_ARM ? 1 : -1) * this.getSize() * 0.17;
+        return this.getPos().add(right.multiply(side)).add(0, this.getHeight() * 0.72, 0);
+    }
+
+    /**
+     * Where on the body a point is, from the colossus' own point of view: x = sideways (to its left
+     * positive), y = height fraction, z = forward.
+     */
+    protected Vec3d toLocal(Vec3d p) {
+        float yaw = this.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+        Vec3d fwd = new Vec3d(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
+        Vec3d rel = p.subtract(this.getPos());
+        double forward = rel.x * fwd.x + rel.z * fwd.z;
+        double left = rel.x * fwd.z - rel.z * fwd.x;
+        return new Vec3d(left, rel.y / this.getHeight(), forward);
+    }
+
+    /** Returns WOUND_RIGHT_ARM / WOUND_LEFT_ARM if the point is beside the shoulders/upper arm, else 0. */
+    protected int armAt(Vec3d p) {
+        Vec3d l = this.toLocal(p);
+        double side = Math.abs(l.x);
+        double scale = this.getSize() * 0.5;
+        if (l.y < 0.3 || l.y > 0.82 || side < scale * 0.26 || side > scale * 0.5 + 2.0) {
+            return 0;
+        }
+        // The model's right arm sits on the colossus' right, i.e. negative "left".
+        return l.x < 0 ? WOUND_RIGHT_ARM : WOUND_LEFT_ARM;
+    }
+
+    protected boolean isEyePoint(Vec3d p) {
+        Vec3d l = this.toLocal(p);
+        return l.y > 0.82 && l.y < 1.1 && l.z > 0 && Math.abs(l.x) < this.getSize() * 0.25 + 1.0;
     }
 
     public int getGrabbedId() {
@@ -142,6 +252,9 @@ public abstract class AbstractColossusEntity extends HostileEntity {
 
     /** Colossi go dormant at night, only noticing prey that comes very close. */
     protected boolean wantsTarget(LivingEntity e) {
+        if (this.isBlinded()) {
+            return false;
+        }
         return !this.isDormant() || this.squaredDistanceTo(e) < 12 * 12;
     }
 
@@ -206,7 +319,7 @@ public abstract class AbstractColossusEntity extends HostileEntity {
 
     /** Called by the chase goal when the target is within reach. */
     public void performAttack(LivingEntity target) {
-        if (this.attackCooldown > 0 || this.getGrabbedId() != -1) {
+        if (this.attackCooldown > 0 || this.getGrabbedId() != -1 || this.isBlinded()) {
             return;
         }
         this.attackCooldown = this.getAttackInterval();
@@ -217,6 +330,14 @@ public abstract class AbstractColossusEntity extends HostileEntity {
             victim = shifter;
         }
 
+        if (this.isArmless()) {
+            // no hands left: it lunges and bites instead
+            this.playSound(SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 2.0F, 0.5F);
+            if (victim.squaredDistanceTo(this.getEyePos()) < Math.pow(this.getWidth() + 2.0, 2) || victim.getY() < this.getY() + 2) {
+                victim.damage(this.getDamageSources().mobAttack(this), (float) this.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE) * 0.7F);
+            }
+            return;
+        }
         if (this.canGrab() && this.isGrabbable(victim) && this.random.nextFloat() < 0.45F) {
             this.grab(victim);
             return;
@@ -242,7 +363,7 @@ public abstract class AbstractColossusEntity extends HostileEntity {
         return e instanceof PlayerEntity || e instanceof MerchantEntity;
     }
 
-    protected void grab(LivingEntity victim) {
+    public void grab(LivingEntity victim) {
         this.setGrabbedId(victim.getId());
         this.grabTicks = 0;
         this.grabEscapeDamage = 0;
@@ -300,7 +421,7 @@ public abstract class AbstractColossusEntity extends HostileEntity {
             this.playSound(SoundEvents.ENTITY_GENERIC_EAT, 2.0F, 0.5F);
             this.playSound(SoundEvents.ENTITY_PLAYER_BURP, 1.5F, 0.4F);
             this.spawnParticles(ParticleTypes.DAMAGE_INDICATOR, hold.add(0, victim.getHeight() * 0.5, 0), 12, 0.4);
-            victim.damage(ModDamageTypes.of(this.getWorld(), ModDamageTypes.DEVOURED, this), 40.0F);
+            victim.damage(ModDamageTypes.of(this.getWorld(), ModDamageTypes.DEVOURED, this), com.colossalsiege.ColossalSiegeConfig.get().devourDamage);
             this.heal(this.getMaxHealth() * 0.1F);
             this.releaseGrab();
             this.attackCooldown = 60;
@@ -328,6 +449,7 @@ public abstract class AbstractColossusEntity extends HostileEntity {
             this.attackCooldown--;
         }
         this.tickGrab();
+        this.tickWounds();
 
         if (this.age % 20 == 0 && this.isAlive() && this.getHealth() < this.getMaxHealth()) {
             this.heal(this.getRegenPerSecond());
@@ -409,13 +531,31 @@ public abstract class AbstractColossusEntity extends HostileEntity {
             if (this.isNapePoint(eye)) {
                 return this.napeStrike(living, weapon, blade, amount);
             }
+            if (blade && this.isEyePoint(eye) && !this.isBlinded()) {
+                this.inflictWound(WOUND_BLIND, com.colossalsiege.ColossalSiegeConfig.get().blindSeconds * 20);
+                this.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK, net.minecraft.block.Blocks.REDSTONE_BLOCK.getDefaultState()), this.getWoundPos(WOUND_BLIND), 25, 0.4);
+                this.playSound(SoundEvents.ENTITY_RAVAGER_ROAR, 2.5F, 1.3F);
+                this.notify(living, "message.colossalsiege.blinded", Formatting.AQUA);
+                return amount * 0.3F;
+            }
+            int arm = blade ? this.armAt(eye) : 0;
+            if (arm != 0 && !this.hasWound(arm) && SpeedTracker.getSpeed(living) > com.colossalsiege.ColossalSiegeConfig.get().limbCutSpeed) {
+                this.inflictWound(arm, com.colossalsiege.ColossalSiegeConfig.get().limbRegrowSeconds * 20);
+                weapon.damage(1, living, EquipmentSlot.MAINHAND);
+                Vec3d at = this.getWoundPos(arm);
+                this.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK, net.minecraft.block.Blocks.REDSTONE_BLOCK.getDefaultState()), at, 50, 0.6);
+                this.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at, 8, 0.5);
+                this.playSound(com.colossalsiege.registry.ModSounds.NAPE_SLASH, 2.0F, 0.7F);
+                this.notify(living, "message.colossalsiege.arm_severed", Formatting.AQUA);
+                return amount * 0.5F;
+            }
             if (blade && this.isLegPoint(eye)) {
                 this.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 3));
                 this.notify(living, "message.colossalsiege.tendon", Formatting.YELLOW);
                 return amount * 0.3F;
             }
         }
-        return amount * 0.12F;
+        return amount * com.colossalsiege.ColossalSiegeConfig.get().bodyDamageMultiplier;
     }
 
     protected float napeStrike(LivingEntity attacker, ItemStack weapon, boolean blade, float amount) {
@@ -427,7 +567,7 @@ public abstract class AbstractColossusEntity extends HostileEntity {
         if (blade) {
             weapon.damage(2, attacker, EquipmentSlot.MAINHAND);
             double speed = SpeedTracker.getSpeed(attacker);
-            if (speed > 0.45 || this.getSize() <= 6.0F) {
+            if (speed > com.colossalsiege.ColossalSiegeConfig.get().napeKillSpeed || this.getSize() <= 6.0F) {
                 this.notify(attacker, "message.colossalsiege.nape_kill", Formatting.GOLD);
                 return this.getNapeKillDamage();
             }
@@ -589,6 +729,21 @@ public abstract class AbstractColossusEntity extends HostileEntity {
                     this.getX(), this.getY() + 0.1, this.getZ(), (int) (size * 2), this.getWidth() * 0.35, 0.1, this.getWidth() * 0.35, 0.15);
             sw.spawnParticles(ParticleTypes.POOF, this.getX(), this.getY() + 0.2, this.getZ(), (int) (size * 0.5), this.getWidth() * 0.4, 0.05, this.getWidth() * 0.4, 0.03);
         }
+    }
+
+    @Override
+    public void writeCustomDataToNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.writeCustomDataToNbt(nbt);
+        nbt.putInt("Wounds", this.getWounds());
+        nbt.putIntArray("WoundTimers", this.woundTimers.clone());
+    }
+
+    @Override
+    public void readCustomDataFromNbt(net.minecraft.nbt.NbtCompound nbt) {
+        super.readCustomDataFromNbt(nbt);
+        this.dataTracker.set(WOUNDS, nbt.getInt("Wounds"));
+        int[] t = nbt.getIntArray("WoundTimers");
+        System.arraycopy(t, 0, this.woundTimers, 0, Math.min(t.length, this.woundTimers.length));
     }
 
     // ------------------------------------------------------------------ boss bar

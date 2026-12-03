@@ -26,6 +26,7 @@ public class ColossalSiegeClient implements ClientModInitializer {
     private static final String CATEGORY = "key.categories.colossalsiege";
 
     public static KeyBinding hookKey;
+    public static KeyBinding hookLeftKey;
     public static KeyBinding boostKey;
     public static KeyBinding transformKey;
     public static KeyBinding roarKey;
@@ -39,8 +40,10 @@ public class ColossalSiegeClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SHIFTER_COLOSSUS, ColossusRenderer::new);
         EntityRendererRegistry.register(ModEntities.GRAPPLE_HOOK, GrappleHookRenderer::new);
         EntityRendererRegistry.register(ModEntities.THUNDER_SPEAR, ThunderSpearRenderer::new);
+        EntityRendererRegistry.register(ModEntities.BOULDER, com.colossalsiege.client.render.BoulderRenderer::new);
 
         hookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.colossalsiege.hook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY));
+        hookLeftKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.colossalsiege.hook_left", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY));
         boostKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.colossalsiege.boost", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY));
         transformKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.colossalsiege.transform", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY));
         roarKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.colossalsiege.roar", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY));

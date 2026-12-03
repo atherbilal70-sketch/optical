@@ -10,8 +10,29 @@
 |---|---|
 | ![وجه عملاق](docs/3_face_closeup.png) | ![الوصول لمؤخرة الرقبة بالخطّاف](docs/4b_grapple_arrived.png) |
 | ![التحوّل لعملاق](docs/6_shifter.png) | ![العُدّة ثلاثية الأبعاد والنصل](docs/7_gear.png) |
+| ![أشكال العمالقة المتحوِّلة](docs/8_forms.png) | ![الزاحف، ذراع مقطوعة، عملاق أعمى](docs/9_wounds.png) |
 
 > لقطات حقيقية من داخل اللعبة.
+
+### الجديد في 1.1.0
+- **خطّافان**: أيسر (**Z**) وأيمن (**R**). كل واحد يُطلق ويُمسك وحده، وبالاثنين معاً يكون السحب أقوى بكثير نحو النقطة بينهما.
+- **الدوران حول الهدف**: اضغط A أو D وأنت معلّق لتدور حول العملاق بدل الاندفاع نحوه مباشرة.
+- **الدفع المستمر**: اضغط **V** مطوّلاً وأنت معلّق لسحب أقوى (يستهلك غازاً أكثر). وضغطة سريعة وأنت حر = دفعة.
+- **حفظ الزخم**: بعد إفلات الخطّاف تحافظ على سرعتك في الهواء بضع ثوانٍ. وصوت ريح يعلو مع سرعتك.
+- **قطع الأطراف**: ضربة سريعة بالنصل على الكتف **تقطع الذراع** (تختفي وتنمو من جديد مع بخار بعد 25 ثانية). إذا قطعت اليد التي تمسك أحداً **يتحرر**. عملاق بلا ذراعين يعض فقط.
+- **فقء العينين**: ضربة على الوجه من الأمام **تعمي العملاق** 12 ثانية، فيغطي عينيه ويفقد هدفه.
+- **العملاق الزاحف**: نوع شاذ يجري على أربع، منخفض وسريع، ورقبته خلف رأسه مباشرة.
+- **5 أشكال للعملاق المتحوِّل** (المصل يعطيك واحداً عشوائياً، أو مصلاً محدداً من قائمة الإبداع). زر **G** = قدرة الشكل:
+
+  | الشكل | الطول | القدرة |
+  |---|---|---|
+  | الطليعي | 15 | صرخة حرب تجذب العمالقة وتصدّ البشر |
+  | الحصين | 15 | جلد مدرّع، والقدرة **تصلّب بلّوري** 10 ثوانٍ لا يُجرح فيه، حتى الرقبة |
+  | الجمر | 32 | ضخم جداً ويتعب بسرعة. **انفجار بخار** يحرق ويقذف كل من حوله، وتحوّله نفسه كالقنبلة |
+  | الرامي | 17 | ذراعان طويلتان، **يرمي صخوراً** تنفجر حيث تنظر |
+  | الناب | 7 | سريع وقفزاته عالية، **ينقضّ ويعض** |
+
+- **ملف إعدادات** `config/colossalsiege.json`: كل الأرقام قابلة للتعديل (مدى الخطّاف 80، سرعة الدوران، استهلاك الغاز، سرعة القطع القاتل، مدة نمو الأطراف، عدد العمالقة، نسبة الزاحفين والمجانين، قوة ومدة المتحوِّل...).
 
 ### الجودة والواقعية
 - **نموذج تشريحي ثلاثي الأبعاد** للعمالقة من 22 جزءاً متحركاً: حوض، عمود فقري، رقبة، فك يُفتح، كتفان، مرفقان، رسغان، أصابع وإبهام، ركبتان، كاحلان.
@@ -27,20 +48,23 @@
 
 ## التثبيت
 
-**الأسهل:** حمّل الملف الجاهز [`release/colossal-siege-1.0.0.jar`](release/colossal-siege-1.0.0.jar).
+**الأسهل:** حمّل الملف الجاهز [`release/colossal-siege-1.1.0.jar`](release/colossal-siege-1.1.0.jar).
 
 
 1. ثبّت [Fabric Loader](https://fabricmc.net/use/installer/) لنسخة **1.21.1**.
 2. ضع الملفين التاليين في مجلد `mods`:
-   - `colossal-siege-1.0.0.jar` (هذا المود)
+   - `colossal-siege-1.1.0.jar` (هذا المود)
    - [Fabric API](https://modrinth.com/mod/fabric-api) لنسخة 1.21.1
 3. شغّل اللعبة باختيار ملف Fabric. كل النصوص بالعربية إذا كانت لغة اللعبة "العربية".
+
+### مع حزمة AOT
+المود يعمل مع حزمة الـ modpack التي أرسلتها (Fabric 1.21.1). النسخة الجاهزة `AOT-Colossal-Siege-2.0.6.zip` هي نفس حزمتك مضافاً إليها المود في `overrides/mods` وملف إعداداته. استوردها في CurseForge (Import ← اختر الملف). إذا تعارضت أزرار المودّين، غيّرها من: الإعدادات ← التحكم ← حصار العمالقة.
 
 ### البناء من المصدر
 ```bash
 cd colossus-mod
-./gradlew build          # الناتج: build/libs/colossal-siege-1.0.0.jar
-./gradlew runGametest    # يشغّل الاختبارات الآلية (11 اختباراً)
+./gradlew build          # الناتج: build/libs/colossal-siege-1.1.0.jar
+./gradlew runGametest    # يشغّل الاختبارات الآلية (18 اختباراً)
 ./gradlew runClient      # يشغّل اللعبة مع المود للتجربة
 ```
 
@@ -83,10 +107,11 @@ cd colossus-mod
 
 | الزر | الفعل |
 |---|---|
-| **R** (اضغط مطوّلاً) | إطلاق الخطّاف نحو ما تنظر إليه (مدى 48 كتلة) والانسحاب نحوه. أفلت الزر لتنفصل وتحتفظ بالزخم |
-| **V** | دفعة غاز سريعة باتجاه نظرك |
+| **R** / **Z** (اضغط مطوّلاً) | الخطّاف الأيمن / الأيسر نحو ما تنظر إليه (مدى 80 كتلة). أفلت لتنفصل وتحتفظ بالزخم |
+| **A / D** وأنت معلّق | الدوران حول نقطة التثبيت |
+| **V** | مطوّلاً وأنت معلّق: سحب أقوى. ضغطة وأنت حر: دفعة غاز |
 | **B** | التحوّل لعملاق / الخروج من جسد العملاق |
-| **G** | زئير (وأنت عملاق): يبطئ ويدفع من حولك ويجذب العمالقة إليك |
+| **G** | قدرة شكلك وأنت عملاق (صرخة، تصلّب، بخار، صخرة، انقضاض) |
 | زر الهجوم (وأنت عملاق) | لكمة عملاقة تحطم الكتل والأعداء |
 | القفز (وأنت عملاق) | اضغط مطوّلاً ثم أفلت لقفزة قوية |
 
@@ -106,7 +131,7 @@ Fabric mod for Minecraft 1.21.1 adding man-eating colossi (common, erratic, armo
 a grapple harness with gas-powered hooks (hold **R**) and boosts (**V**), serrated blades that only truly kill at the nape,
 explosive Thunder Spears, supply crates, a one-click ring wall builder, and a serum that lets you transform (**B**) into
 a 15-block colossus you pilot from the nape. Run `./gradlew build` to produce the jar and `./gradlew runGametest`
-to run the 11 automated game tests.
+to run the 18 automated game tests.\n1.1.0 adds dual hooks (Z/R) with orbiting, held boost and momentum, limb severing and blinding, a crawling abnormal,\nfive shifter forms with their own abilities (roar, crystal hardening, steam blast, boulder throw, pounce), and a JSON config.
 Visuals: 22-part anatomical colossus model with HD (512px) hand-generated textures, procedural animation,
 camera shake, particles, synthesized sounds, and a 3D harness/blade/spear. Model, textures and sounds are generated by
 the scripts in `tools/`.

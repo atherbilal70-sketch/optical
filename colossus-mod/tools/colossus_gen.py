@@ -168,6 +168,8 @@ public class ColossusModel extends SinglePartEntityModel<AbstractColossusEntity>
         boolean erratic = entity instanceof ColossusEntity c && c.isErratic();
         boolean behemoth = entity instanceof BehemothColossusEntity;
         boolean shifter = entity instanceof ShifterColossusEntity;
+        boolean crawler = entity instanceof ColossusEntity cc && cc.isCrawler();
+        boolean blind = entity.isBlinded() && !crawler;
 
         // ---- walk cycle: long, heavy strides that slow down as the giant grows
         float stride = Math.max(1.0F, entity.getScale() * 0.45F);
@@ -268,6 +270,78 @@ public class ColossusModel extends SinglePartEntityModel<AbstractColossusEntity>
             this.armR.roll += 0.12F;
             this.armL.roll -= 0.12F;
         }}
+        if (blind) {{
+            // clawing at its ruined eyes, head thrashing
+            this.armR.pitch = -2.5F;
+            this.armR.yaw = 0.55F;
+            this.forearmR.pitch = -1.5F;
+            this.armL.pitch = -2.4F;
+            this.armL.yaw = -0.55F;
+            this.forearmL.pitch = -1.6F;
+            this.head.yaw += MathHelper.sin(age * 0.6F) * 0.35F;
+            this.head.pitch += 0.25F;
+            this.jaw.pitch = 0.5F;
+        }}
+        if (crawler) {{
+            // on all fours: torso pitched flat, arms become front legs, head craned forward
+            float lean = 1.35F;
+            this.hips.pitch = lean;
+            this.hips.pivotZ += 8.0F;
+            this.hips.pivotY += 1.5F;
+            this.thighR.pitch = -lean + swing * 0.9F;
+            this.thighL.pitch = -lean + swingOpp * 0.9F;
+            this.waist.pitch = 0.05F;
+            this.waist.yaw = 0;
+            this.chest.pitch = 0.1F;
+            this.armR.pitch = -lean - 0.15F + swing * 0.8F;
+            this.armL.pitch = -lean - 0.15F + swingOpp * 0.8F;
+            this.armR.yaw = 0;
+            this.armL.yaw = 0;
+            this.armR.roll = 0.08F;
+            this.armL.roll = -0.08F;
+            this.forearmR.pitch = -Math.max(0.0F, MathHelper.sin(t)) * 0.6F * amp;
+            this.forearmL.pitch = -Math.max(0.0F, MathHelper.sin(t + MathHelper.PI)) * 0.6F * amp;
+            this.fingersR.pitch = 0.9F;
+            this.fingersL.pitch = 0.9F;
+            this.neck.pitch = -0.6F;
+            this.head.pitch = -lean + 0.6F + headPitch * MathHelper.RADIANS_PER_DEGREE * 0.5F + MathHelper.sin(age * 0.5F) * 0.1F;
+            this.jaw.pitch = 0.35F + MathHelper.sin(age * 0.3F) * 0.15F;
+        }}
+        if (shifter) {{
+            switch (((ShifterColossusEntity) entity).getForm()) {{
+                case FANG -> {{
+                    // low, beast-like, oversized jaw and claws
+                    this.waist.pitch += 0.35F;
+                    this.head.pitch -= 0.35F;
+                    this.jaw.xScale = 1.25F;
+                    this.jaw.zScale = 1.35F;
+                    this.fingersR.yScale = 1.8F;
+                    this.fingersL.yScale = 1.8F;
+                }}
+                case HURLER -> {{
+                    // arms that reach past its knees
+                    this.armR.yScale = 1.3F;
+                    this.armL.yScale = 1.3F;
+                    this.waist.pitch += 0.3F;
+                    this.chest.xScale *= 1.08F;
+                }}
+                case BULWARK -> {{
+                    this.chest.xScale *= 1.15F;
+                    this.chest.zScale *= 1.15F;
+                    this.armR.xScale = 1.2F;
+                    this.armR.zScale = 1.2F;
+                    this.armL.xScale = 1.2F;
+                    this.armL.zScale = 1.2F;
+                    this.thighR.xScale = 1.15F;
+                    this.thighL.xScale = 1.15F;
+                }}
+                default -> {{
+                }}
+            }}
+        }}
+        // severed arms are simply gone until they regrow
+        this.armR.visible = !entity.hasWound(AbstractColossusEntity.WOUND_RIGHT_ARM);
+        this.armL.visible = !entity.hasWound(AbstractColossusEntity.WOUND_LEFT_ARM);
         if (shifter && attack <= 0.0F) {{
             // guarded fighting stance
             this.armR.pitch = -0.6F + swingOpp * 0.3F;
@@ -593,13 +667,25 @@ def paint(style, seed, path):
         img[sel, :3] = img[sel, :3] * 0.65 + tint * 0.35
         ten = (pt.n2 > 0.17) & a
         img[ten, :3] = img[ten, :3] * 0.4 + np.array((228, 212, 196)) * 0.6
+    if style.get("fur"):
+        img = pt.img
+        a = img[..., 3] > 0
+        fr = np.random.default_rng(seed + 3)
+        for _ in range(int(W * H * 0.06)):
+            x = fr.integers(0, W); y = fr.integers(0, H - 6)
+            if not a[y, x]:
+                continue
+            for i in range(fr.integers(2, 6)):
+                if a[y + i, x]:
+                    k = 0.55 if fr.random() < 0.6 else 1.25
+                    img[y + i, x, :3] = np.clip(np.array(style["fur"]) * k * 0.7 + img[y + i, x, :3] * 0.3, 0, 255)
     if style.get("plates"):
         img = pt.img
         a = img[..., 3] > 0
         yy, xx = np.mgrid[0:H, 0:W]
         cell = 12
         seam = ((xx % cell) < 1) | (((yy + (xx // cell) * 5) % cell) < 1)
-        img[a & seam, :3] = np.array((70, 72, 80))
+        img[a & seam, :3] = np.array((70, 72, 80)) if not style.get("plate_tint") else np.array(style["plate_tint"]) * 0.55
         bev = ((xx % cell) == 1) | (((yy + (xx // cell) * 5) % cell) == 1)
         img[a & bev, :3] = np.clip(img[a & bev, :3] * 1.18, 0, 255)
         if style.get("cracked"):
@@ -619,6 +705,11 @@ STYLES = {
     "shifter": dict(skin=(150, 100, 72), hair=(20, 17, 16), iris=(255, 170, 40), sclera=(255, 228, 150), lipless=True, gum=(160, 70, 70), veins=(110, 60, 50)),
     "behemoth": dict(skin=(150, 44, 38), hair=(26, 20, 18), iris=(240, 236, 220), sclera=(250, 248, 238), lipless=True, gum=(120, 30, 30), fibers=(205, 80, 70), nobrows=True),
     "ironhide": dict(skin=(212, 208, 194), hair=None, iris=(235, 80, 40), sclera=(30, 28, 30), lipless=True, gum=(90, 90, 96), plates=True, nobrows=True),
+    "shifter_bulwark": dict(skin=(196, 190, 176), hair=(230, 218, 170), iris=(70, 120, 200), sclera=(240, 236, 226), lipless=True, gum=(120, 110, 105), plates=True, plate_tint=(214, 200, 150), nobrows=True),
+    "shifter_cinder": dict(skin=(120, 36, 30), hair=(14, 10, 10), iris=(255, 120, 40), sclera=(255, 220, 160), lipless=True, gum=(90, 20, 20), fibers=(230, 110, 60), nobrows=True),
+    "shifter_hurler": dict(skin=(150, 118, 92), hair=(70, 54, 40), iris=(200, 160, 60), fur=(92, 70, 50), veins=(110, 70, 60)),
+    "shifter_fang": dict(skin=(110, 92, 84), hair=(240, 236, 228), iris=(250, 240, 230), sclera=(20, 18, 18), lipless=True, gum=(150, 40, 50), eyes=0.8, mottle=0.14),
+    "shifter_hardened": dict(skin=(214, 232, 244), hair=None, iris=(120, 200, 255), sclera=(230, 245, 255), lipless=True, gum=(170, 200, 220), plates=True, plate_tint=(150, 200, 235), nobrows=True),
     "ironhide_broken": dict(skin=(205, 200, 186), hair=None, iris=(235, 80, 40), sclera=(30, 28, 30), lipless=True, gum=(90, 90, 96), plates=True, cracked=True, nobrows=True),
 }
 os.makedirs(TEX, exist_ok=True)

@@ -46,17 +46,22 @@ public final class SiegeHud {
         // Hook marker around the crosshair.
         int cx = w / 2;
         int cy = h / 2;
-        boolean hooked = GrappleClient.activeHook != null;
-        int marker = hooked ? 0xFF55FF55 : GrappleClient.targetInRange ? 0xFF55D7FF : 0x60FFFFFF;
-        ctx.fill(cx - 9, cy - 1, cx - 6, cy + 1, marker);
-        ctx.fill(cx + 6, cy - 1, cx + 9, cy + 1, marker);
+        int idle = GrappleClient.targetInRange ? 0xFF55D7FF : 0x60FFFFFF;
+        int left = GrappleClient.isHooked(0) ? 0xFF55FF55 : idle;
+        int right = GrappleClient.isHooked(1) ? 0xFF55FF55 : idle;
+        ctx.fill(cx - 9, cy - 1, cx - 6, cy + 1, left);
+        ctx.fill(cx + 6, cy - 1, cx + 9, cy + 1, right);
+        if (GrappleClient.boostRamp > 0.01F) {
+            int len = Math.round(GrappleClient.boostRamp * 12);
+            ctx.fill(cx - len, cy + 7, cx + len, cy + 8, 0xFFFFC94A);
+        }
     }
 
     private static void renderShifter(DrawContext ctx, MinecraftClient client, ShifterColossusEntity body, int w, int h) {
         int barW = 182;
         int x = w / 2 - barW / 2;
         int y = h - 96; // above the vanilla mount-health hearts
-        float stamina = body.getStamina() / (float) ShifterColossusEntity.MAX_STAMINA;
+        float stamina = body.getStamina() / (float) body.getMaxStamina();
         float health = body.getHealth() / body.getMaxHealth();
 
         ctx.fill(x - 1, y - 1, x + barW + 1, y + 5, 0xC0000000);
@@ -65,5 +70,15 @@ public final class SiegeHud {
         ctx.fill(x, y + 7, x + Math.round(barW * stamina), y + 10, 0xFFF2C14E);
         Text label = Text.translatable("hud.colossalsiege.shifter", Math.round(body.getHealth()), body.getStamina() / 20);
         ctx.drawCenteredTextWithShadow(client.textRenderer, label, w / 2, y - 11, 0xFFE9C9);
+        // form and ability state
+        int cd = body.getAbilityCooldown();
+        Text ability = cd > 0
+                ? Text.translatable("hud.colossalsiege.ability_wait", (cd + 19) / 20)
+                : Text.translatable("hud.colossalsiege.ability_ready", Text.keybind("key.colossalsiege.roar"));
+        Text form = Text.translatable(body.getForm().translationKey()).append(" — ").append(ability);
+        ctx.drawCenteredTextWithShadow(client.textRenderer, form, w / 2, y - 22, cd > 0 ? 0xAAAAAA : 0x7CFFB2);
+        if (body.isHardened()) {
+            ctx.drawCenteredTextWithShadow(client.textRenderer, Text.translatable("hud.colossalsiege.hardened"), w / 2, y - 33, 0xBFE8FF);
+        }
     }
 }

@@ -73,5 +73,14 @@
         "attenuation_distance": 64
       }
     ]
+  },
+  "wind": {
+    "subtitle": "subtitles.colossalsiege.wind",
+    "sounds": [
+      {
+        "name": "colossalsiege:wind",
+        "stream": false
+      }
+    ]
   }
 }

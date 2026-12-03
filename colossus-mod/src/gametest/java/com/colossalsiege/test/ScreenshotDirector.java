@@ -137,7 +137,21 @@ public class ScreenshotDirector implements ClientModInitializer {
             });
             case 500 -> client.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
             case 580 -> shot(client, "6_shifter");
-            case 600 -> client.scheduleStop();
+            case 590 -> server.execute(() -> com.colossalsiege.logic.ShifterLogic.toggleTransform(sp));
+            case 600 -> {
+                client.options.setPerspective(Perspective.FIRST_PERSON);
+                server.execute(() -> {
+                    spawnForms(world, ground);
+                    look(sp, 0, ground + 10, -152, 0, -4);
+                });
+            }
+            case 700 -> shot(client, "8_forms");
+            case 710 -> server.execute(() -> {
+                spawnWounded(world, ground);
+                look(sp, 4, ground + 6, -226, 0, -6);
+            });
+            case 800 -> shot(client, "9_wounds");
+            case 810 -> client.scheduleStop();
             default -> {
             }
         }
@@ -164,6 +178,34 @@ public class ScreenshotDirector implements ClientModInitializer {
         BehemothColossusEntity behemoth = ModEntities.BEHEMOTH_COLOSSUS.create(world);
         behemoth.applySize(30, 1000, 0.17, 40);
         place(world, behemoth, 0, ground, 40);
+    }
+
+    private void spawnForms(ServerWorld world, double ground) {
+        Object[][] forms = {{ShifterForm.FANG, -26.0, -104.0}, {ShifterForm.VANGUARD, -13.0, -104.0}, {ShifterForm.BULWARK, 0.0, -104.0},
+                {ShifterForm.HURLER, 14.0, -104.0}, {ShifterForm.CINDER, 0.0, -70.0}};
+        for (Object[] f : forms) {
+            ShifterColossusEntity body = ModEntities.SHIFTER_COLOSSUS.create(world);
+            body.initShifter(world.getPlayers().get(0), (ShifterForm) f[0]);
+            place(world, body, (Double) f[1], ground, (Double) f[2]);
+        }
+        ShifterColossusEntity hardened = ModEntities.SHIFTER_COLOSSUS.create(world);
+        hardened.initShifter(world.getPlayers().get(0), ShifterForm.BULWARK);
+        hardened.harden(100000);
+        place(world, hardened, 28, ground, -104);
+    }
+
+    private void spawnWounded(ServerWorld world, double ground) {
+        ColossusEntity crawler = ModEntities.COLOSSUS.create(world);
+        crawler.setupCrawler(9, 2);
+        place(world, crawler, -10, ground, -205);
+        ColossusEntity oneArm = ModEntities.COLOSSUS.create(world);
+        oneArm.setup(11, false, 1);
+        place(world, oneArm, 4, ground, -200);
+        oneArm.inflictWound(AbstractColossusEntity.WOUND_RIGHT_ARM, 100000);
+        ColossusEntity blind = ModEntities.COLOSSUS.create(world);
+        blind.setup(10, false, 3);
+        place(world, blind, 18, ground, -203);
+        blind.inflictWound(AbstractColossusEntity.WOUND_BLIND, 100000);
     }
 
     private static void place(ServerWorld world, MobEntity e, double x, double y, double z) {

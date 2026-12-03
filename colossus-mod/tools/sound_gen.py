@@ -58,4 +58,10 @@ for i in range(3):
 # steam release (behemoth / death)
 t = T(2.5); n = rng.standard_normal(len(t))
 save("steam_burst", hp(n, 0.15) * env(len(t), 0.05, 1.6) + lp(n, 0.02) * 4 * env(len(t), 0.05, 1.0))
+# wind rush loop (seamless: crossfade the tail into the head)
+t = T(4.0); n = rng.standard_normal(len(t))
+gust = 0.6 + 0.4 * np.sin(2 * np.pi * 0.35 * t) * np.sin(2 * np.pi * 0.13 * t + 1)
+x = (lp(n, 0.06) * 3 + hp(lp(n, 0.4), 0.1) * 0.5) * gust
+f = int(0.5 * SR); x[:f] = x[:f] * np.linspace(0, 1, f) + x[-f:] * np.linspace(1, 0, f); x = x[:-f]
+save("wind", x)
 print("ok")

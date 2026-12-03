@@ -210,4 +210,142 @@ public class ColossalSiegeGameTests implements FabricGameTest {
             ctx.complete();
         });
     }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void dualHooksAnchorIndependently(TestContext ctx) {
+        for (int x = 2; x <= 6; x++) {
+            for (int y = 1; y <= 5; y++) {
+                ctx.setBlockState(new BlockPos(x, y, 7), Blocks.STONE);
+            }
+        }
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        Vec3d at = ctx.getAbsolute(new Vec3d(4.5, 1, 1.5));
+        p.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
+        p.equipStack(EquipmentSlot.CHEST, new ItemStack(ModItems.GRAPPLE_HARNESS));
+        GrappleLogic.fireHook(p, 0);
+        GrappleLogic.fireHook(p, 1);
+        ctx.assertTrue(GrappleLogic.activeHookCount(p) == 2, "both launchers anchored: " + GrappleLogic.activeHookCount(p));
+        var hooks = ctx.getWorld().getEntitiesByClass(GrappleHookEntity.class, new Box(at, at).expand(20), h -> h.getOwnerId() == p.getId());
+        ctx.assertTrue(hooks.stream().anyMatch(h -> h.getSide() == 0) && hooks.stream().anyMatch(h -> h.getSide() == 1), "one hook per side");
+        GrappleLogic.releaseHook(p, 0);
+        ctx.assertTrue(GrappleLogic.activeHookCount(p) == 1, "left released, right still holds");
+        GrappleLogic.releaseHook(p);
+        ctx.assertTrue(GrappleLogic.activeHookCount(p) == 0, "all released");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void fastArmCutSeversAndFreesVictim(TestContext ctx) {
+        ColossusEntity c = frozenColossus(ctx, 12);
+        VillagerEntity v = ctx.spawnEntity(EntityType.VILLAGER, new Vec3d(4, 2, 7));
+        c.grab(v);
+        ctx.assertTrue(c.getGrabbedId() == v.getId(), "victim held");
+        Vec3d shoulder = c.getWoundPos(AbstractColossusEntity.WOUND_RIGHT_ARM);
+        PlayerEntity p = bladePlayerAt(ctx, shoulder, 1.0);
+        c.damage(ctx.getWorld().getDamageSources().playerAttack(p), 7.0F);
+        ctx.assertTrue(c.hasWound(AbstractColossusEntity.WOUND_RIGHT_ARM), "right arm severed, wounds=" + c.getWounds());
+        ctx.assertTrue(c.getGrabbedId() == -1, "cutting the holding hand frees the victim");
+        ctx.assertTrue(c.isAlive(), "arm cut does not kill");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void slowArmHitDoesNotSever(TestContext ctx) {
+        ColossusEntity c = frozenColossus(ctx, 12);
+        PlayerEntity p = bladePlayerAt(ctx, c.getWoundPos(AbstractColossusEntity.WOUND_LEFT_ARM), 0.0);
+        c.damage(ctx.getWorld().getDamageSources().playerAttack(p), 7.0F);
+        ctx.assertTrue(c.getWounds() == 0, "standing still you cannot sever an arm");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void eyeCutBlinds(TestContext ctx) {
+        ColossusEntity c = frozenColossus(ctx, 12);
+        PlayerEntity p = bladePlayerAt(ctx, c.getWoundPos(AbstractColossusEntity.WOUND_BLIND), 0.5);
+        c.setTarget(p);
+        c.damage(ctx.getWorld().getDamageSources().playerAttack(p), 7.0F);
+        ctx.assertTrue(c.isBlinded(), "eyes cut -> blind");
+        ctx.assertTrue(c.getTarget() == null, "blind colossus loses its target");
+        ctx.complete();
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void crawlerIsLowAndDiesToNapeCut(TestContext ctx) {
+        ColossusEntity c = ctx.spawnEntity(ModEntities.COLOSSUS, new Vec3d(4, 2, 4));
+        c.setupCrawler(8, 1);
+        c.setAiDisabled(true);
+        c.setNoGravity(true);
+        c.setYaw(0);
+        c.setBodyYaw(0);
+        ctx.assertTrue(c.isCrawler() && c.getHeight() < 6.0F && c.getWidth() > 4.0F, "crawler hitbox " + c.getWidth() + "x" + c.getHeight());
+        PlayerEntity p = bladePlayerAt(ctx, c.getNapePos().add(0, 1.0, 0), 1.0);
+        c.damage(ctx.getWorld().getDamageSources().playerAttack(p), 7.0F);
+        ctx.assertTrue(c.isDead(), "fast nape cut kills the crawler, health=" + c.getHealth());
+        ctx.complete();
+    }
+
+    private static ShifterColossusEntity transformAs(TestContext ctx, ShifterForm form, Vec3d rel) {
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        Vec3d at = ctx.getAbsolute(rel);
+        p.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
+        p.setAttached(ModAttachments.SHIFTER, true);
+        p.setAttached(ModAttachments.SHIFTER_FORM, form.ordinal());
+        ShifterLogic.toggleTransform(p);
+        ctx.assertTrue(p.getVehicle() instanceof ShifterColossusEntity, form + ": player rides the body");
+        ShifterColossusEntity body = (ShifterColossusEntity) p.getVehicle();
+        ctx.assertTrue(body.getForm() == form, "form " + body.getForm());
+        ctx.assertTrue(Math.abs(body.getSize() - form.size) < 0.1, form + " size " + body.getSize());
+        return body;
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 80)
+    public void shifterFormsHaveWorkingAbilities(TestContext ctx) {
+        // Bulwark: hardening makes it ignore blades
+        ShifterColossusEntity bulwark = transformAs(ctx, ShifterForm.BULWARK, new Vec3d(4.5, 1, 4.5));
+        ServerPlayerEntity bulwarkPilot = (ServerPlayerEntity) bulwark.getFirstPassenger();
+        ShifterLogic.ability(bulwarkPilot);
+        ctx.assertTrue(bulwark.isHardened(), "bulwark hardened");
+        ctx.assertTrue(bulwark.getAbilityCooldown() > 0, "ability on cooldown");
+        PlayerEntity attacker = bladePlayerAt(ctx, bulwark.getNapePos().add(0, 0, -1), 1.0);
+        float before = bulwark.getHealth();
+        bulwark.damage(ctx.getWorld().getDamageSources().playerAttack(attacker), 50.0F);
+        ctx.assertTrue(bulwark.getHealth() == before && bulwark.hasPassengers(), "hardened nape cannot be cut");
+        bulwarkPilot.stopRiding();
+
+        // Hurler: throws a boulder
+        ShifterColossusEntity hurler = transformAs(ctx, ShifterForm.HURLER, new Vec3d(4.5, 1, 4.5));
+        ServerPlayerEntity hurlerPilot = (ServerPlayerEntity) hurler.getFirstPassenger();
+        ShifterLogic.ability(hurlerPilot);
+        var rocks = ctx.getWorld().getEntitiesByClass(BoulderEntity.class, hurler.getBoundingBox().expand(30), b -> true);
+        ctx.assertTrue(rocks.size() == 1, "one boulder thrown, found " + rocks.size());
+        hurlerPilot.stopRiding();
+
+        // Fang: small, pounces forward
+        ShifterColossusEntity fang = transformAs(ctx, ShifterForm.FANG, new Vec3d(4.5, 1, 4.5));
+        ServerPlayerEntity fangPilot = (ServerPlayerEntity) fang.getFirstPassenger();
+        ShifterLogic.ability(fangPilot);
+        ctx.assertTrue(fang.getVelocity().horizontalLength() > 1.0, "fang leapt: " + fang.getVelocity());
+        fangPilot.stopRiding();
+
+        // Cinder: 40 blocks tall, steam blast throws people away
+        ShifterColossusEntity cinder = transformAs(ctx, ShifterForm.CINDER, new Vec3d(4.5, 1, 4.5));
+        ServerPlayerEntity cinderPilot = (ServerPlayerEntity) cinder.getFirstPassenger();
+        VillagerEntity v = ctx.spawnEntity(EntityType.VILLAGER, new Vec3d(4.5, 2, 4.5 + cinder.getWidth() * 0.5 + 2));
+        ctx.waitAndRun(2, () -> {
+            float hp = v.getHealth();
+            ShifterLogic.ability(cinderPilot);
+            ctx.assertTrue(v.isDead() || v.getHealth() < hp, "steam burned the villager");
+            cinderPilot.stopRiding();
+            ctx.complete();
+        });
+    }
+
+    @GameTest(templateName = EMPTY_STRUCTURE)
+    public void serumCanCarryAForm(TestContext ctx) {
+        ServerPlayerEntity p = ctx.createMockCreativeServerPlayerInWorld();
+        ItemStack serum = com.colossalsiege.item.ColossusSerumItem.withForm(ShifterForm.HURLER);
+        serum.getItem().finishUsing(serum, ctx.getWorld(), p);
+        ctx.assertTrue(ShifterLogic.isShifter(p) && ShifterLogic.getForm(p) == ShifterForm.HURLER, "serum grants the hurler form");
+        ctx.complete();
+    }
 }

@@ -33,6 +33,10 @@ public final class ModEntities {
             EntityType.Builder.<ThunderSpearEntity>create(ThunderSpearEntity::new, SpawnGroup.MISC)
                     .dimensions(0.4F, 0.4F).maxTrackingRange(8).trackingTickInterval(1));
 
+    public static final EntityType<BoulderEntity> BOULDER = register("boulder",
+            EntityType.Builder.<BoulderEntity>create(BoulderEntity::new, SpawnGroup.MISC)
+                    .dimensions(1.6F, 1.6F).maxTrackingRange(10).trackingTickInterval(1).disableSummon());
+
     private static <T extends net.minecraft.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
         return Registry.register(Registries.ENTITY_TYPE, ColossalSiege.id(name), builder.build(name));
     }

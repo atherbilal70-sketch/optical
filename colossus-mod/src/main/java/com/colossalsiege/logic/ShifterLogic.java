@@ -36,7 +36,6 @@ import java.util.UUID;
 
 /** Transforming into, fighting as, and leaving a colossus body. */
 public final class ShifterLogic {
-    public static final int COOLDOWN_TICKS = 20 * 60;
     private static final Map<UUID, Long> COOLDOWN_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> NEXT_PUNCH = new HashMap<>();
     private static final Map<UUID, Long> NEXT_ROAR = new HashMap<>();
@@ -45,6 +44,40 @@ public final class ShifterLogic {
 
     public static boolean isShifter(PlayerEntity player) {
         return Boolean.TRUE.equals(player.getAttached(ModAttachments.SHIFTER));
+    }
+
+    public static com.colossalsiege.entity.ShifterForm getForm(PlayerEntity player) {
+        Integer f = player.getAttached(ModAttachments.SHIFTER_FORM);
+        return com.colossalsiege.entity.ShifterForm.byIndex(f == null ? 0 : f);
+    }
+
+    /** The ability key: what it does depends on the form. */
+    public static void ability(ServerPlayerEntity player) {
+        if (!(player.getVehicle() instanceof ShifterColossusEntity body) || body.getAbilityCooldown() > 0) {
+            return;
+        }
+        int cooldown = com.colossalsiege.ColossalSiegeConfig.get().abilityCooldownSeconds * 20;
+        switch (body.getForm()) {
+            case VANGUARD -> {
+                roar(player);
+                cooldown = 200;
+            }
+            case BULWARK -> {
+                int t = com.colossalsiege.ColossalSiegeConfig.get().hardenSeconds * 20;
+                body.harden(t);
+                cooldown += t;
+            }
+            case CINDER -> body.steamBlast();
+            case HURLER -> {
+                body.throwBoulder(player);
+                cooldown = 60;
+            }
+            case FANG -> {
+                body.pounce();
+                cooldown = 80;
+            }
+        }
+        body.setAbilityCooldown(cooldown);
     }
 
     public static void toggleTransform(ServerPlayerEntity player) {
@@ -75,7 +108,7 @@ public final class ShifterLogic {
             return;
         }
         body.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), player.getYaw(), 0.0F);
-        body.initShifter(player);
+        body.initShifter(player, getForm(player));
         body.setBodyYaw(player.getYaw());
         body.setHeadYaw(player.getYaw());
 
@@ -106,19 +139,25 @@ public final class ShifterLogic {
         world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, body.getX(), body.getY() + 2, body.getZ(), 2, 1, 1, 1, 0);
         world.spawnParticles(ParticleTypes.CLOUD, body.getX(), body.getY() + body.getHeight() * 0.5, body.getZ(), 120, 3, body.getHeight() * 0.3, 3, 0.1);
 
-        // Shockwave throws nearby creatures back.
-        for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, body.getBoundingBox().expand(6), e -> e != player && e != body)) {
-            Vec3d push = e.getPos().subtract(body.getPos()).multiply(1, 0, 1).normalize().multiply(1.6);
-            e.addVelocity(push.x, 0.6, push.z);
+        // Shockwave throws nearby creatures back; the giant Cinder form arrives like a bomb.
+        boolean cinder = body.getForm() == com.colossalsiege.entity.ShifterForm.CINDER;
+        double reach = cinder ? 24 : 6;
+        for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, body.getBoundingBox().expand(reach), e -> e != player && e != body)) {
+            Vec3d push = e.getPos().subtract(body.getPos()).multiply(1, 0, 1).normalize().multiply(cinder ? 3.0 : 1.6);
+            e.addVelocity(push.x, cinder ? 1.2 : 0.6, push.z);
             e.velocityModified = true;
-            e.damage(world.getDamageSources().explosion(body, player), 6.0F);
+            e.damage(world.getDamageSources().explosion(body, player), cinder ? 20.0F : 6.0F);
+        }
+        if (cinder) {
+            world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, body.getX(), body.getY() + 10, body.getZ(), 8, 8, 8, 8, 0);
+            world.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, body.getX(), body.getY() + 20, body.getZ(), 300, 10, 15, 10, 0.05);
         }
         player.sendMessage(Text.translatable("message.colossalsiege.transformed", Text.keybind("key.colossalsiege.transform")).formatted(Formatting.GOLD), true);
     }
 
     /** Called when the player leaves (or is torn out of) their colossus body. */
     public static void onDetransform(ServerPlayerEntity player) {
-        COOLDOWN_UNTIL.put(player.getUuid(), player.getServerWorld().getTime() + COOLDOWN_TICKS);
+        COOLDOWN_UNTIL.put(player.getUuid(), player.getServerWorld().getTime() + com.colossalsiege.ColossalSiegeConfig.get().shifterCooldownSeconds * 20L);
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.HUNGER, 600, 1));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 600, 0));
         player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 200, 0));
@@ -185,7 +224,7 @@ public final class ShifterLogic {
         if (now < NEXT_ROAR.getOrDefault(player.getUuid(), 0L)) {
             return;
         }
-        NEXT_ROAR.put(player.getUuid(), now + 200);
+        NEXT_ROAR.put(player.getUuid(), now + 100);
         ServerWorld world = player.getServerWorld();
         world.playSound(null, body.getBlockPos(), SoundEvents.ENTITY_RAVAGER_ROAR, SoundCategory.PLAYERS, 8.0F, 0.45F);
         // A roar draws every colossus nearby toward the shifter and staggers small creatures.

@@ -28,6 +28,17 @@ public class ColossusSerumItem extends Item {
         super(settings);
     }
 
+    public static ItemStack withForm(com.colossalsiege.entity.ShifterForm form) {
+        ItemStack stack = new ItemStack(com.colossalsiege.registry.ModItems.COLOSSUS_SERUM);
+        stack.set(com.colossalsiege.registry.ModComponents.SERUM_FORM, form.ordinal());
+        return stack;
+    }
+
+    private static int formOf(ItemStack stack) {
+        Integer f = stack.get(com.colossalsiege.registry.ModComponents.SERUM_FORM);
+        return f == null ? -1 : f;
+    }
+
     @Override
     public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
         return ItemUsage.consumeHeldItem(world, user, hand);
@@ -46,10 +57,18 @@ public class ColossusSerumItem extends Item {
     @Override
     public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
         if (!world.isClient && user instanceof PlayerEntity player) {
-            if (Boolean.TRUE.equals(player.getAttached(ModAttachments.SHIFTER))) {
+            int carried = formOf(stack);
+            boolean already = Boolean.TRUE.equals(player.getAttached(ModAttachments.SHIFTER));
+            if (already && (carried < 0 || player.getVehicle() instanceof com.colossalsiege.entity.ShifterColossusEntity)) {
                 player.sendMessage(Text.translatable("message.colossalsiege.already_shifter").formatted(Formatting.GRAY), false);
             } else {
+                com.colossalsiege.entity.ShifterForm form = carried >= 0
+                        ? com.colossalsiege.entity.ShifterForm.byIndex(carried)
+                        : com.colossalsiege.entity.ShifterForm.values()[world.random.nextInt(com.colossalsiege.entity.ShifterForm.values().length)];
                 player.setAttached(ModAttachments.SHIFTER, true);
+                player.setAttached(ModAttachments.SHIFTER_FORM, form.ordinal());
+                player.sendMessage(Text.translatable("message.colossalsiege.inherited_form", Text.translatable(form.translationKey()))
+                        .formatted(Formatting.LIGHT_PURPLE), false);
                 player.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 200, 0));
                 player.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 1200, 1));
                 player.addStatusEffect(new StatusEffectInstance(StatusEffects.REGENERATION, 400, 1));
@@ -71,6 +90,13 @@ public class ColossusSerumItem extends Item {
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
         tooltip.add(Text.translatable("tooltip.colossalsiege.serum.1").formatted(Formatting.DARK_PURPLE));
+        int form = formOf(stack);
+        tooltip.add(Text.translatable("tooltip.colossalsiege.serum.form",
+                form < 0 ? Text.translatable("shifter_form.colossalsiege.random") : Text.translatable(com.colossalsiege.entity.ShifterForm.byIndex(form).translationKey()))
+                .formatted(Formatting.LIGHT_PURPLE));
+        if (form >= 0) {
+            tooltip.add(Text.translatable(com.colossalsiege.entity.ShifterForm.byIndex(form).translationKey() + ".desc").formatted(Formatting.GRAY));
+        }
         tooltip.add(Text.translatable("tooltip.colossalsiege.serum.2", Text.keybind("key.colossalsiege.transform")).formatted(Formatting.GRAY));
     }
 }

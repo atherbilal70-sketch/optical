@@ -22,6 +22,9 @@ public final class ModItemGroup {
                         entries.add(ModItems.BASTION_WALL_KIT);
                         entries.add(ModItems.COLOSSUS_ESSENCE);
                         entries.add(ModItems.COLOSSUS_SERUM);
+                        for (com.colossalsiege.entity.ShifterForm form : com.colossalsiege.entity.ShifterForm.values()) {
+                            entries.add(com.colossalsiege.item.ColossusSerumItem.withForm(form));
+                        }
                         entries.add(ModItems.COLOSSUS_SPAWN_EGG);
                         entries.add(ModItems.IRONHIDE_COLOSSUS_SPAWN_EGG);
                         entries.add(ModItems.BEHEMOTH_COLOSSUS_SPAWN_EGG);

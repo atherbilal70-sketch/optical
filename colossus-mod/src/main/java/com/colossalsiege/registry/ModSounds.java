@@ -14,6 +14,7 @@ public final class ModSounds {
     public static final SoundEvent NAPE_SLASH = register("nape_slash");
     public static final SoundEvent COLOSSUS_GROAN = register("colossus_groan");
     public static final SoundEvent STEAM_BURST = register("steam_burst");
+    public static final SoundEvent WIND = register("wind");
 
     private static SoundEvent register(String name) {
         return Registry.register(Registries.SOUND_EVENT, ColossalSiege.id(name), SoundEvent.of(ColossalSiege.id(name)));

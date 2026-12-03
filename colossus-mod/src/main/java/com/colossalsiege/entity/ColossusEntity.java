@@ -24,6 +24,8 @@ import org.jetbrains.annotations.Nullable;
 public class ColossusEntity extends AbstractColossusEntity {
     private static final TrackedData<Integer> VARIANT = DataTracker.registerData(ColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> ERRATIC = DataTracker.registerData(ColossusEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    /** Abnormal that runs on all fours, low to the ground, nape just behind its head. */
+    private static final TrackedData<Boolean> CRAWLER = DataTracker.registerData(ColossusEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     public static final int VARIANTS = 4;
 
     private int leapCooldown;
@@ -37,6 +39,7 @@ public class ColossusEntity extends AbstractColossusEntity {
         super.initDataTracker(builder);
         builder.add(VARIANT, 0);
         builder.add(ERRATIC, false);
+        builder.add(CRAWLER, false);
     }
 
     public int getVariant() {
@@ -45,6 +48,72 @@ public class ColossusEntity extends AbstractColossusEntity {
 
     public boolean isErratic() {
         return this.dataTracker.get(ERRATIC);
+    }
+
+    public boolean isCrawler() {
+        return this.dataTracker.get(CRAWLER);
+    }
+
+    /** Turns this into a crawling abnormal of the given (upright) size. */
+    public void setupCrawler(float size, int variant) {
+        this.dataTracker.set(CRAWLER, true);
+        this.setup(size, true, variant);
+        this.setBase(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3 + size * 0.015);
+    }
+
+    @Override
+    public void onTrackedDataSet(TrackedData<?> data) {
+        super.onTrackedDataSet(data);
+        if (CRAWLER.equals(data)) {
+            this.calculateDimensions();
+        }
+    }
+
+    @Override
+    protected net.minecraft.entity.EntityDimensions getBaseDimensions(net.minecraft.entity.EntityPose pose) {
+        if (this.isCrawler()) {
+            return net.minecraft.entity.EntityDimensions.changing(1.15F, 1.3F).scaled(this.getScaleFactor());
+        }
+        return super.getBaseDimensions(pose);
+    }
+
+    @Override
+    public Vec3d getNapePos() {
+        if (!this.isCrawler()) {
+            return super.getNapePos();
+        }
+        float yaw = this.bodyYaw * MathHelper.RADIANS_PER_DEGREE;
+        Vec3d fwd = new Vec3d(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
+        return this.getPos().add(fwd.multiply(this.getSize() * 0.2)).add(0, this.getHeight() * 0.88, 0);
+    }
+
+    @Override
+    public boolean isNapePoint(Vec3d p) {
+        if (!this.isCrawler()) {
+            return super.isNapePoint(p);
+        }
+        Vec3d nape = this.getNapePos();
+        return p.y > nape.y - 0.8 && p.distanceTo(nape) < this.getSize() * 0.16 + 2.5;
+    }
+
+    @Override
+    protected boolean isEyePoint(Vec3d p) {
+        return !this.isCrawler() && super.isEyePoint(p);
+    }
+
+    @Override
+    protected int armAt(Vec3d p) {
+        return this.isCrawler() ? 0 : super.armAt(p);
+    }
+
+    @Override
+    protected boolean isLegPoint(Vec3d p) {
+        return this.isCrawler() ? p.y - this.getY() < this.getHeight() * 0.5 : super.isLegPoint(p);
+    }
+
+    @Override
+    public boolean canGrab() {
+        return !this.isCrawler();
     }
 
     /** Sets up the colossus with a given height in blocks. */
@@ -64,7 +133,12 @@ public class ColossusEntity extends AbstractColossusEntity {
         EntityData data = super.initialize(world, difficulty, spawnReason, entityData);
         float r = this.random.nextFloat();
         float size = 4.0F + 11.0F * (float) Math.pow(r, 1.4);
-        boolean erratic = this.random.nextInt(7) == 0;
+        var cfg = com.colossalsiege.ColossalSiegeConfig.get();
+        if (cfg.crawlerChance > 0 && this.random.nextInt(cfg.crawlerChance) == 0) {
+            this.setupCrawler(Math.min(size, 10.0F), this.random.nextInt(VARIANTS));
+            return data;
+        }
+        boolean erratic = cfg.erraticChance > 0 && this.random.nextInt(cfg.erraticChance) == 0;
         this.setup(size, erratic, this.random.nextInt(VARIANTS));
         return data;
     }
@@ -117,6 +191,7 @@ public class ColossusEntity extends AbstractColossusEntity {
         super.writeCustomDataToNbt(nbt);
         nbt.putInt("Variant", this.getVariant());
         nbt.putBoolean("Erratic", this.isErratic());
+        nbt.putBoolean("Crawler", this.isCrawler());
     }
 
     @Override
@@ -124,5 +199,6 @@ public class ColossusEntity extends AbstractColossusEntity {
         super.readCustomDataFromNbt(nbt);
         this.dataTracker.set(VARIANT, MathHelper.clamp(nbt.getInt("Variant"), 0, VARIANTS - 1));
         this.dataTracker.set(ERRATIC, nbt.getBoolean("Erratic"));
+        this.dataTracker.set(CRAWLER, nbt.getBoolean("Crawler"));
     }
 }

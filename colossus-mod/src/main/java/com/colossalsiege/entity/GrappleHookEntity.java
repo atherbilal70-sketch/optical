@@ -23,6 +23,7 @@ import org.jetbrains.annotations.Nullable;
 public class GrappleHookEntity extends Entity {
     private static final TrackedData<Integer> OWNER_ID = DataTracker.registerData(GrappleHookEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> ATTACHED_ID = DataTracker.registerData(GrappleHookEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Integer> SIDE = DataTracker.registerData(GrappleHookEntity.class, TrackedDataHandlerRegistry.INTEGER);
 
     @Nullable
     private BlockPos anchorBlock;
@@ -53,6 +54,15 @@ public class GrappleHookEntity extends Entity {
         return e instanceof LivingEntity l ? l.bodyYaw : e.getYaw();
     }
 
+    /** 0 = fired from the left hip launcher, 1 = the right one. */
+    public int getSide() {
+        return this.dataTracker.get(SIDE);
+    }
+
+    public void setSide(int side) {
+        this.dataTracker.set(SIDE, side);
+    }
+
     public int getOwnerId() {
         return this.dataTracker.get(OWNER_ID);
     }
@@ -70,6 +80,7 @@ public class GrappleHookEntity extends Entity {
     protected void initDataTracker(DataTracker.Builder builder) {
         builder.add(OWNER_ID, -1);
         builder.add(ATTACHED_ID, -1);
+        builder.add(SIDE, 1);
     }
 
     @Override
@@ -80,7 +91,7 @@ public class GrappleHookEntity extends Entity {
         }
         PlayerEntity owner = this.getOwnerPlayer();
         if (owner == null || !owner.isAlive() || owner.isRemoved() || !GrappleLogic.isWearingHarness(owner)
-                || owner.squaredDistanceTo(this) > (GrappleLogic.RANGE + 16) * (GrappleLogic.RANGE + 16)) {
+                || owner.squaredDistanceTo(this) > (GrappleLogic.range() + 16) * (GrappleLogic.range() + 16)) {
             this.discard();
             return;
         }

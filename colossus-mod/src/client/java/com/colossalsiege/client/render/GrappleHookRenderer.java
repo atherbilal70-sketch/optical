@@ -49,7 +49,7 @@ public class GrappleHookRenderer extends EntityRenderer<GrappleHookEntity> {
         if (owner == null) {
             return;
         }
-        Vec3d hand = this.getCableStart(owner, tickDelta);
+        Vec3d hand = this.getCableStart(owner, tickDelta, entity.getSide() == 0 ? -1 : 1);
         Vec3d hook = entity.getLerpedPos(tickDelta);
         float dx = (float) (hand.x - hook.x);
         float dy = (float) (hand.y - hook.y);
@@ -90,9 +90,8 @@ public class GrappleHookRenderer extends EntityRenderer<GrappleHookEntity> {
         }
     }
 
-    private Vec3d getCableStart(PlayerEntity player, float tickDelta) {
+    private Vec3d getCableStart(PlayerEntity player, float tickDelta, int side) {
         MinecraftClient client = MinecraftClient.getInstance();
-        int side = player.getMainArm() == Arm.RIGHT ? 1 : -1;
         if (this.dispatcher.gameOptions.getPerspective().isFirstPerson() && player == client.player) {
             double m = 960.0 / this.dispatcher.gameOptions.getFov().getValue().intValue();
             Vec3d v = this.dispatcher.camera.getProjection().getPosition(side * 0.4F, -0.6F).multiply(m);

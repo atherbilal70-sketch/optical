@@ -31,8 +31,15 @@ import java.util.UUID;
  */
 public class ShifterColossusEntity extends AbstractColossusEntity implements JumpingMount {
     private static final TrackedData<Integer> STAMINA = DataTracker.registerData(ShifterColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    public static final int MAX_STAMINA = 20 * 120;
+    private static final TrackedData<Integer> MAX_STAMINA_DATA = DataTracker.registerData(ShifterColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Integer> FORM = DataTracker.registerData(ShifterColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    /** Ticks of hardened skin left (Bulwark ability). */
+    private static final TrackedData<Integer> HARDENED = DataTracker.registerData(ShifterColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    /** Ticks until the form ability can be used again (shown on the HUD). */
+    private static final TrackedData<Integer> ABILITY_COOLDOWN = DataTracker.registerData(ShifterColossusEntity.class, TrackedDataHandlerRegistry.INTEGER);
     public static final float SIZE = 15.0F;
+
+    private int pounceTicks;
 
     @Nullable
     private UUID owner;
@@ -45,19 +52,124 @@ public class ShifterColossusEntity extends AbstractColossusEntity implements Jum
     }
 
     public void initShifter(PlayerEntity player) {
+        this.initShifter(player, ShifterForm.VANGUARD);
+    }
+
+    public void initShifter(PlayerEntity player, ShifterForm form) {
         this.owner = player.getUuid();
-        this.applySize(SIZE, 300.0, 0.32, 24.0);
-        this.dataTracker.set(STAMINA, MAX_STAMINA);
+        this.dataTracker.set(FORM, form.ordinal());
+        this.applySize(form.size, form.health, form.speed, form.damage);
+        int stamina = (int) (com.colossalsiege.ColossalSiegeConfig.get().shifterStaminaSeconds * 20 * form.staminaFactor);
+        this.dataTracker.set(MAX_STAMINA_DATA, stamina);
+        this.dataTracker.set(STAMINA, stamina);
     }
 
     @Override
     protected void initDataTracker(DataTracker.Builder builder) {
         super.initDataTracker(builder);
-        builder.add(STAMINA, MAX_STAMINA);
+        builder.add(STAMINA, 2400);
+        builder.add(MAX_STAMINA_DATA, 2400);
+        builder.add(FORM, 0);
+        builder.add(HARDENED, 0);
+        builder.add(ABILITY_COOLDOWN, 0);
     }
 
     public int getStamina() {
         return this.dataTracker.get(STAMINA);
+    }
+
+    public int getMaxStamina() {
+        return Math.max(1, this.dataTracker.get(MAX_STAMINA_DATA));
+    }
+
+    public ShifterForm getForm() {
+        return ShifterForm.byIndex(this.dataTracker.get(FORM));
+    }
+
+    public boolean isHardened() {
+        return this.dataTracker.get(HARDENED) > 0;
+    }
+
+    public int getAbilityCooldown() {
+        return this.dataTracker.get(ABILITY_COOLDOWN);
+    }
+
+    public void setAbilityCooldown(int ticks) {
+        this.dataTracker.set(ABILITY_COOLDOWN, ticks);
+    }
+
+    // ------------------------------------------------------------------ form abilities
+
+    /** Bulwark: crystal-hard skin, nape included. */
+    public void harden(int ticks) {
+        this.dataTracker.set(HARDENED, ticks);
+        this.playSound(net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, 4.0F, 0.5F);
+        this.playSound(net.minecraft.sound.SoundEvents.BLOCK_ANVIL_PLACE, 2.0F, 0.6F);
+        this.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK,
+                net.minecraft.block.Blocks.QUARTZ_BLOCK.getDefaultState()), this.getPos().add(0, this.getHeight() * 0.5, 0), 80, this.getWidth() * 0.5);
+    }
+
+    /** Cinder: a scalding blast of steam that throws back and burns everything around the body. */
+    public void steamBlast() {
+        double radius = 8.0 + this.getSize() * 0.4;
+        this.playSound(com.colossalsiege.registry.ModSounds.STEAM_BURST, 8.0F, 0.5F);
+        this.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, this.getPos().add(0, this.getHeight() * 0.5, 0), 120, radius * 0.4);
+        this.spawnParticles(ParticleTypes.CLOUD, this.getPos().add(0, this.getHeight() * 0.4, 0), 200, radius * 0.5);
+        for (LivingEntity e : this.getWorld().getEntitiesByClass(LivingEntity.class, this.getBoundingBox().expand(radius),
+                e -> e != this && !this.hasPassenger(e) && e.isAlive())) {
+            Vec3d push = e.getPos().subtract(this.getPos()).multiply(1, 0, 1).normalize().multiply(2.2);
+            e.addVelocity(push.x, 0.9, push.z);
+            e.velocityModified = true;
+            e.damage(com.colossalsiege.registry.ModDamageTypes.of(this.getWorld(), com.colossalsiege.registry.ModDamageTypes.STEAM, this), 12.0F);
+            if (e instanceof PlayerEntity p) {
+                com.colossalsiege.logic.GrappleLogic.releaseHook((ServerPlayerEntity) p);
+            }
+        }
+    }
+
+    /** Hurler: throws a boulder along the pilot's line of sight. */
+    public void throwBoulder(PlayerEntity pilot) {
+        this.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+        BoulderEntity rock = new BoulderEntity(com.colossalsiege.registry.ModEntities.BOULDER, this.getWorld());
+        Vec3d look = pilot.getRotationVec(1.0F);
+        Vec3d start = this.getPos().add(0, this.getHeight() * 0.85, 0).add(look.multiply(this.getWidth() * 0.7 + 1.5));
+        rock.setOwner(this);
+        rock.refreshPositionAndAngles(start.x, start.y, start.z, 0, 0);
+        rock.setVelocity(look.x, look.y + 0.05, look.z, 2.6F, 1.0F);
+        this.getWorld().spawnEntity(rock);
+        this.playSound(net.minecraft.sound.SoundEvents.ENTITY_IRON_GOLEM_ATTACK, 3.0F, 0.5F);
+    }
+
+    /** Fang: launches forward and bites whatever it lands on. */
+    public void pounce() {
+        float yaw = this.getYaw() * MathHelper.RADIANS_PER_DEGREE;
+        this.setVelocity(-MathHelper.sin(yaw) * 2.4, 0.9, MathHelper.cos(yaw) * 2.4);
+        this.velocityDirty = true;
+        this.velocityModified = true;
+        this.pounceTicks = 30;
+        this.playSound(net.minecraft.sound.SoundEvents.ENTITY_RAVAGER_ROAR, 3.0F, 1.2F);
+    }
+
+    private void tickPounce() {
+        if (this.pounceTicks <= 0) {
+            return;
+        }
+        this.pounceTicks--;
+        float yaw = this.getYaw() * MathHelper.RADIANS_PER_DEGREE;
+        Vec3d fwd = new Vec3d(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
+        net.minecraft.util.math.Box jaws = this.getBoundingBox().offset(fwd.multiply(this.getWidth() * 0.8)).expand(1.0);
+        for (LivingEntity e : this.getWorld().getEntitiesByClass(LivingEntity.class, jaws, e -> e != this && !this.hasPassenger(e) && e.isAlive())) {
+            float dmg = 30.0F;
+            if (e instanceof AbstractColossusEntity c && c.isNapePoint(this.getEyePos())) {
+                dmg *= 3.0F;
+            }
+            e.damage(this.getDamageSources().mobAttack(this), dmg);
+            this.playSound(net.minecraft.sound.SoundEvents.ENTITY_EVOKER_FANGS_ATTACK, 3.0F, 0.6F);
+            this.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(ParticleTypes.BLOCK,
+                    net.minecraft.block.Blocks.REDSTONE_BLOCK.getDefaultState()), e.getPos().add(0, e.getHeight() * 0.6, 0), 30, 0.5);
+            this.pounceTicks = 0;
+            break;
+        }
     }
 
     @Nullable
@@ -101,7 +213,7 @@ public class ShifterColossusEntity extends AbstractColossusEntity implements Jum
         this.prevYaw = this.bodyYaw = this.headYaw = this.getYaw();
         if (this.isLogicalSideForUpdatingMovement() && this.isOnGround() && this.jumpStrength > 0) {
             Vec3d v = this.getVelocity();
-            double up = 0.7 + this.jumpStrength * 0.9;
+            double up = (this.getForm() == ShifterForm.FANG ? 1.0 : 0.7) + this.jumpStrength * 0.9;
             this.setVelocity(v.x, up, v.z);
             if (movementInput.z > 0) {
                 float yaw = this.getYaw() * MathHelper.RADIANS_PER_DEGREE;
@@ -179,6 +291,18 @@ public class ShifterColossusEntity extends AbstractColossusEntity implements Jum
             this.dissolve(null);
             return;
         }
+        int hardened = this.dataTracker.get(HARDENED);
+        if (hardened > 0) {
+            this.dataTracker.set(HARDENED, hardened - 1);
+            if (hardened == 1) {
+                this.playSound(net.minecraft.sound.SoundEvents.BLOCK_GLASS_BREAK, 3.0F, 0.6F);
+            }
+        }
+        int cd = this.getAbilityCooldown();
+        if (cd > 0) {
+            this.setAbilityCooldown(cd - 1);
+        }
+        this.tickPounce();
         int stamina = this.getStamina() - 1;
         this.dataTracker.set(STAMINA, Math.max(0, stamina));
         if (stamina <= 0 && this.getFirstPassenger() instanceof ServerPlayerEntity sp) {
@@ -201,20 +325,25 @@ public class ShifterColossusEntity extends AbstractColossusEntity implements Jum
         if (attacker != null && this.hasPassenger(attacker)) {
             return 0.0F;
         }
+        if (this.isHardened()) {
+            this.playSound(net.minecraft.sound.SoundEvents.BLOCK_AMETHYST_BLOCK_HIT, 2.0F, 0.6F);
+            return source.isIn(DamageTypeTags.IS_EXPLOSION) ? amount * 0.05F : 0.0F;
+        }
+        float armor = this.getForm() == ShifterForm.BULWARK ? 0.4F : 1.0F;
         if (attacker instanceof AbstractColossusEntity) {
-            return amount;
+            return amount * armor;
         }
         if (attacker instanceof LivingEntity living && source.getSource() == attacker && this.isNapePoint(living.getEyePos())
                 && this.getFirstPassenger() instanceof ServerPlayerEntity rider) {
             // Someone cut the pilot out of the nape.
             this.notify(rider, "message.colossalsiege.cut_out", Formatting.RED);
             rider.stopRiding();
-            return amount * 4.0F;
+            return amount * 4.0F * armor;
         }
         if (source.isIn(DamageTypeTags.IS_EXPLOSION)) {
-            return amount * 0.5F;
+            return amount * 0.5F * armor;
         }
-        return amount * 0.3F;
+        return amount * 0.3F * armor;
     }
 
     @Override
@@ -249,6 +378,8 @@ public class ShifterColossusEntity extends AbstractColossusEntity implements Jum
             nbt.putUuid("Owner", this.owner);
         }
         nbt.putInt("Stamina", this.getStamina());
+        nbt.putInt("MaxStamina", this.getMaxStamina());
+        nbt.putInt("Form", this.getForm().ordinal());
     }
 
     @Override
@@ -258,5 +389,9 @@ public class ShifterColossusEntity extends AbstractColossusEntity implements Jum
             this.owner = nbt.getUuid("Owner");
         }
         this.dataTracker.set(STAMINA, nbt.getInt("Stamina"));
+        if (nbt.contains("MaxStamina")) {
+            this.dataTracker.set(MAX_STAMINA_DATA, nbt.getInt("MaxStamina"));
+        }
+        this.dataTracker.set(FORM, nbt.getInt("Form"));
     }
 }

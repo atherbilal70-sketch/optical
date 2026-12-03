@@ -103,6 +103,8 @@ public class ColossusModel extends SinglePartEntityModel<AbstractColossusEntity>
         boolean erratic = entity instanceof ColossusEntity c && c.isErratic();
         boolean behemoth = entity instanceof BehemothColossusEntity;
         boolean shifter = entity instanceof ShifterColossusEntity;
+        boolean crawler = entity instanceof ColossusEntity cc && cc.isCrawler();
+        boolean blind = entity.isBlinded() && !crawler;
 
         // ---- walk cycle: long, heavy strides that slow down as the giant grows
         float stride = Math.max(1.0F, entity.getScale() * 0.45F);
@@ -203,6 +205,78 @@ public class ColossusModel extends SinglePartEntityModel<AbstractColossusEntity>
             this.armR.roll += 0.12F;
             this.armL.roll -= 0.12F;
         }
+        if (blind) {
+            // clawing at its ruined eyes, head thrashing
+            this.armR.pitch = -2.5F;
+            this.armR.yaw = 0.55F;
+            this.forearmR.pitch = -1.5F;
+            this.armL.pitch = -2.4F;
+            this.armL.yaw = -0.55F;
+            this.forearmL.pitch = -1.6F;
+            this.head.yaw += MathHelper.sin(age * 0.6F) * 0.35F;
+            this.head.pitch += 0.25F;
+            this.jaw.pitch = 0.5F;
+        }
+        if (crawler) {
+            // on all fours: torso pitched flat, arms become front legs, head craned forward
+            float lean = 1.35F;
+            this.hips.pitch = lean;
+            this.hips.pivotZ += 8.0F;
+            this.hips.pivotY += 1.5F;
+            this.thighR.pitch = -lean + swing * 0.9F;
+            this.thighL.pitch = -lean + swingOpp * 0.9F;
+            this.waist.pitch = 0.05F;
+            this.waist.yaw = 0;
+            this.chest.pitch = 0.1F;
+            this.armR.pitch = -lean - 0.15F + swing * 0.8F;
+            this.armL.pitch = -lean - 0.15F + swingOpp * 0.8F;
+            this.armR.yaw = 0;
+            this.armL.yaw = 0;
+            this.armR.roll = 0.08F;
+            this.armL.roll = -0.08F;
+            this.forearmR.pitch = -Math.max(0.0F, MathHelper.sin(t)) * 0.6F * amp;
+            this.forearmL.pitch = -Math.max(0.0F, MathHelper.sin(t + MathHelper.PI)) * 0.6F * amp;
+            this.fingersR.pitch = 0.9F;
+            this.fingersL.pitch = 0.9F;
+            this.neck.pitch = -0.6F;
+            this.head.pitch = -lean + 0.6F + headPitch * MathHelper.RADIANS_PER_DEGREE * 0.5F + MathHelper.sin(age * 0.5F) * 0.1F;
+            this.jaw.pitch = 0.35F + MathHelper.sin(age * 0.3F) * 0.15F;
+        }
+        if (shifter) {
+            switch (((ShifterColossusEntity) entity).getForm()) {
+                case FANG -> {
+                    // low, beast-like, oversized jaw and claws
+                    this.waist.pitch += 0.35F;
+                    this.head.pitch -= 0.35F;
+                    this.jaw.xScale = 1.25F;
+                    this.jaw.zScale = 1.35F;
+                    this.fingersR.yScale = 1.8F;
+                    this.fingersL.yScale = 1.8F;
+                }
+                case HURLER -> {
+                    // arms that reach past its knees
+                    this.armR.yScale = 1.3F;
+                    this.armL.yScale = 1.3F;
+                    this.waist.pitch += 0.3F;
+                    this.chest.xScale *= 1.08F;
+                }
+                case BULWARK -> {
+                    this.chest.xScale *= 1.15F;
+                    this.chest.zScale *= 1.15F;
+                    this.armR.xScale = 1.2F;
+                    this.armR.zScale = 1.2F;
+                    this.armL.xScale = 1.2F;
+                    this.armL.zScale = 1.2F;
+                    this.thighR.xScale = 1.15F;
+                    this.thighL.xScale = 1.15F;
+                }
+                default -> {
+                }
+            }
+        }
+        // severed arms are simply gone until they regrow
+        this.armR.visible = !entity.hasWound(AbstractColossusEntity.WOUND_RIGHT_ARM);
+        this.armL.visible = !entity.hasWound(AbstractColossusEntity.WOUND_LEFT_ARM);
         if (shifter && attack <= 0.0F) {
             // guarded fighting stance
             this.armR.pitch = -0.6F + swingOpp * 0.3F;

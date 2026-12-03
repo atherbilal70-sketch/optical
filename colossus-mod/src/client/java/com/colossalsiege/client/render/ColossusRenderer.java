@@ -17,6 +17,10 @@ public class ColossusRenderer extends MobEntityRenderer<AbstractColossusEntity, 
     private static final Identifier IRONHIDE_BROKEN = tex("ironhide_broken");
     private static final Identifier BEHEMOTH = tex("behemoth");
     private static final Identifier SHIFTER = tex("shifter");
+    private static final Identifier HARDENED = tex("shifter_hardened");
+    private static final Identifier[] FORMS = {
+            SHIFTER, tex("shifter_bulwark"), tex("shifter_cinder"), tex("shifter_hurler"), tex("shifter_fang")
+    };
 
     private static Identifier tex(String name) {
         return ColossalSiege.id("textures/entity/" + name + ".png");
@@ -36,6 +40,9 @@ public class ColossusRenderer extends MobEntityRenderer<AbstractColossusEntity, 
         }
         if (entity instanceof BehemothColossusEntity) {
             return BEHEMOTH;
+        }
+        if (entity instanceof ShifterColossusEntity s) {
+            return s.isHardened() ? HARDENED : FORMS[s.getForm().ordinal() % FORMS.length];
         }
         return SHIFTER;
     }

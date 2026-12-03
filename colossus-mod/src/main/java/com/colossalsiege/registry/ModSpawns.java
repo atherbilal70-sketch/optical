@@ -18,7 +18,6 @@ import net.minecraft.world.ServerWorldAccess;
 
 public final class ModSpawns {
     /** Never let more than this many colossi gather near one spot through natural spawning. */
-    private static final int MAX_NEARBY = 3;
     private static final double MAX_NEARBY_RADIUS = 128.0;
 
     private ModSpawns() {}
@@ -51,7 +50,7 @@ public final class ModSpawns {
                 && random.nextInt(4) == 0
                 && world.isSkyVisible(pos)
                 && world.getBlockState(pos.down()).isOpaqueFullCube(world, pos.down())
-                && world.getEntitiesByClass(AbstractColossusEntity.class, new Box(pos).expand(MAX_NEARBY_RADIUS), e -> true).size() < MAX_NEARBY;
+                && world.getEntitiesByClass(AbstractColossusEntity.class, new Box(pos).expand(MAX_NEARBY_RADIUS), e -> true).size() < com.colossalsiege.ColossalSiegeConfig.get().maxColossiNearby;
     }
 
     private static boolean canIronhideSpawn(EntityType<? extends AbstractColossusEntity> type, ServerWorldAccess world, SpawnReason reason, BlockPos pos, Random random) {
